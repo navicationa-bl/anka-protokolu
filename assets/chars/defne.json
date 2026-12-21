@@ -1,0 +1,98 @@
+{
+ "id": "defne",
+ "hip_ratio": 0.9404120861788431,
+ "height": 1.6052657064686267,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "young_eurasian_female_diffuse.webp",
+   "normal": "young_eurasian_female_diffuse_n.webp",
+   "rough_tex": "young_eurasian_female_diffuse_r.webp",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "bluegreen_eye.webp"
+  },
+  {
+   "name": "eyebrow012",
+   "kind": "brow",
+   "albedo": "eyebrow012_h.webp",
+   "tint": [
+    0.42,
+    0.26,
+    0.14
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "braid01",
+   "kind": "hair",
+   "albedo": "braid01_diffuse_h.webp",
+   "tint": [
+    0.42,
+    0.26,
+    0.14
+   ],
+   "double": true
+  },
+  {
+   "name": "punkduck_winter_coa",
+   "kind": "cloth",
+   "albedo": "coat.webp",
+   "trans": false,
+   "tint": [
+    0.92,
+    1.0,
+    0.95
+   ],
+   "detail": "wool"
+  },
+  {
+   "name": "elvs_disco_pants_skinn",
+   "kind": "cloth",
+   "albedo": "panttex1.webp",
+   "normal": "normals_n.webp",
+   "trans": false,
+   "tint": [
+    0.4,
+    0.46,
+    0.42
+   ],
+   "desat": 1,
+   "detail": "linen"
+  },
+  {
+   "name": "punkduck_riding_boot",
+   "kind": "cloth",
+   "albedo": "riding_boots.webp",
+   "normal": "riding_boots_norm_n.webp",
+   "trans": false,
+   "tint": [
+    1.6,
+    1.2,
+    0.9
+   ]
+  }
+ ]
+}

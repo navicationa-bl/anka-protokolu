@@ -1,0 +1,74 @@
+{
+ "id": "yanki_buyucu",
+ "hip_ratio": 1.2684399432104003,
+ "height": 2.105984464712419,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "whitewalker.webp",
+   "normal": "whitewalker_n.webp",
+   "rough_tex": "whitewalker_r.webp",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "ice_eye.webp"
+  },
+  {
+   "name": "eyebrow001",
+   "kind": "brow",
+   "albedo": "eyebrow001_h.webp",
+   "tint": [
+    0.75,
+    0.78,
+    0.85
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "punkduck_alpha7_long2",
+   "kind": "hair",
+   "albedo": "long2_alpha7_h.webp",
+   "tint": [
+    0.75,
+    0.78,
+    0.85
+   ],
+   "double": true
+  },
+  {
+   "name": "donitz_monk_rob",
+   "kind": "cloth",
+   "albedo": "robe_brown__diffuse.webp",
+   "normal": "robe__normal_gl_n.webp",
+   "trans": false,
+   "tint": [
+    0.24,
+    0.28,
+    0.36
+   ],
+   "desat": 1,
+   "detail": "linen"
+  }
+ ]
+}

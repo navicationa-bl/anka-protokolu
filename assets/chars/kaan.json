@@ -1,0 +1,103 @@
+{
+ "id": "kaan",
+ "hip_ratio": 1.162404618411194,
+ "height": 1.9050017962482153,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "young_lightskinned_male_diffuse_bronze.webp",
+   "normal": "young_lightskinned_male_diffuse_bronze_n.webp",
+   "rough_tex": "young_lightskinned_male_diffuse_bronze_r.webp",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "brown_eye.webp"
+  },
+  {
+   "name": "mindfront_eyebrows_14",
+   "kind": "brow",
+   "albedo": null,
+   "tint": [
+    0.16,
+    0.1,
+    0.07
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "short01",
+   "kind": "hair",
+   "albedo": "short01_diffuse_h.webp",
+   "tint": [
+    0.16,
+    0.1,
+    0.07
+   ],
+   "double": true
+  },
+  {
+   "name": "elvs_male_coveralls_",
+   "kind": "cloth",
+   "albedo": "overallstexture1.webp",
+   "normal": "normals_n.webp",
+   "trans": true,
+   "detail": "denim"
+  },
+  {
+   "name": "matcreator_mc-scifi-armor_guardia",
+   "kind": "cloth",
+   "albedo": "scifi_armor_guardian_mat_color.webp",
+   "trans": false,
+   "tint": [
+    0.95,
+    0.48,
+    0.16
+   ],
+   "desat": 1,
+   "rough": 0.42,
+   "metal": 0.55
+  },
+  {
+   "name": "mindfront_shoes_biker_boots_mal",
+   "kind": "cloth",
+   "albedo": "shoes_biker_boots.webp",
+   "normal": "shoes_biker_boots_nrm_n.webp",
+   "trans": false
+  },
+  {
+   "name": "toigo_gloves_shor",
+   "kind": "cloth",
+   "albedo": "gloves03uv.webp",
+   "trans": false,
+   "tint": [
+    0.42,
+    0.26,
+    0.15
+   ],
+   "desat": 1,
+   "rough": 0.5,
+   "detail": "leather"
+  }
+ ]
+}

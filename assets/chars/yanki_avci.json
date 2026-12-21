@@ -1,0 +1,75 @@
+{
+ "id": "yanki_avci",
+ "hip_ratio": 1.2899417781686027,
+ "height": 2.011275122047787,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "gray_alien_armor_skin_001.webp",
+   "normal": "gray_alien_armor_skin_001_n.webp",
+   "rough_tex": "gray_alien_armor_skin_001_r.webp",
+   "tint": [
+    0.35,
+    0.36,
+    0.4
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "ice_eye.webp"
+  },
+  {
+   "name": "eyebrow001",
+   "kind": "brow",
+   "albedo": "eyebrow001_h.webp",
+   "tint": [
+    0.05,
+    0.05,
+    0.05
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "culturalibre_hero-heroine_hood_",
+   "kind": "cloth",
+   "albedo": "hero_heroine_hood_2.webp",
+   "trans": false,
+   "tint": [
+    0.2,
+    0.2,
+    0.22
+   ],
+   "desat": 1,
+   "rough": 0.3,
+   "metal": 0.6
+  },
+  {
+   "name": "rehmanpolanski_viking_pant",
+   "kind": "cloth",
+   "albedo": "pantsviking.webp",
+   "trans": false,
+   "tint": [
+    0.25,
+    0.25,
+    0.28
+   ],
+   "desat": 1
+  }
+ ]
+}

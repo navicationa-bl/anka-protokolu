@@ -1,0 +1,75 @@
+{
+ "id": "yanki_dev",
+ "hip_ratio": 1.5516222929093344,
+ "height": 2.5273999163241037,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "gray_alien_armor_skin_001.webp",
+   "normal": "gray_alien_armor_skin_001_n.webp",
+   "rough_tex": "gray_alien_armor_skin_001_r.webp",
+   "tint": [
+    0.4,
+    0.34,
+    0.33
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "ice_eye.webp"
+  },
+  {
+   "name": "eyebrow001",
+   "kind": "brow",
+   "albedo": "eyebrow001_h.webp",
+   "tint": [
+    0.05,
+    0.05,
+    0.05
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "rehmanpolanski_viking_pant",
+   "kind": "cloth",
+   "albedo": "pantsviking.webp",
+   "trans": false,
+   "tint": [
+    0.2,
+    0.2,
+    0.22
+   ],
+   "desat": 1
+  },
+  {
+   "name": "matcreator_mc-scifi-armor_guardia",
+   "kind": "cloth",
+   "albedo": "scifi_armor_guardian_mat_color.webp",
+   "trans": false,
+   "tint": [
+    0.2,
+    0.19,
+    0.22
+   ],
+   "desat": 1,
+   "rough": 0.45,
+   "metal": 0.8
+  }
+ ]
+}

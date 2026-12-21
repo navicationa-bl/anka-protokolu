@@ -1,0 +1,89 @@
+{
+ "id": "teo",
+ "hip_ratio": 1.0558497187105782,
+ "height": 1.7636175463170223,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "young_lightskinned_male_diffuse_eyeliner.webp",
+   "normal": "young_lightskinned_male_diffuse_eyeliner_n.webp",
+   "rough_tex": "young_lightskinned_male_diffuse_eyeliner_r.webp",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "grey_eye.webp"
+  },
+  {
+   "name": "mindfront_eyebrows_08",
+   "kind": "brow",
+   "albedo": null,
+   "tint": [
+    0.4,
+    0.28,
+    0.15
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "short03",
+   "kind": "hair",
+   "albedo": "short03_diffuse_h.webp",
+   "tint": [
+    0.78,
+    0.6,
+    0.34
+   ],
+   "double": true
+  },
+  {
+   "name": "toigo_suit_with_dinner_jacke",
+   "kind": "cloth",
+   "albedo": "suitdinnerjacket.webp",
+   "normal": "suitdinnerjacket_norm_n.webp",
+   "trans": false,
+   "detail": "wool"
+  },
+  {
+   "name": "mindfront_shoes_oxford_mal",
+   "kind": "cloth",
+   "albedo": "shoes_oxford.webp",
+   "normal": "shoes_oxford_nrm_n.webp",
+   "trans": false,
+   "rough": 0.25
+  },
+  {
+   "name": "toigo_gloves_shor",
+   "kind": "cloth",
+   "albedo": "gloves03uv.webp",
+   "trans": false,
+   "tint": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "desat": 1,
+   "rough": 0.6
+  }
+ ]
+}

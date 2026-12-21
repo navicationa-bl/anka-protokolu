@@ -1,0 +1,101 @@
+{
+ "id": "selvihan",
+ "hip_ratio": 1.1445603392679549,
+ "height": 1.912074503555502,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "young_lightskinned_female_diffuse5.webp",
+   "normal": "young_lightskinned_female_diffuse5_n.webp",
+   "rough_tex": "young_lightskinned_female_diffuse5_r.webp",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "grey_eye.webp"
+  },
+  {
+   "name": "eyebrow012",
+   "kind": "brow",
+   "albedo": "eyebrow012_h.webp",
+   "tint": [
+    0.3,
+    0.28,
+    0.28
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "elvs_50s_updo",
+   "kind": "hair",
+   "albedo": "patsytex1_h_gen.webp",
+   "tint": [
+    0.75,
+    0.74,
+    0.76
+   ],
+   "double": true
+  },
+  {
+   "name": "mindfront_f_dress_0",
+   "kind": "cloth",
+   "albedo": "f_dress_09.webp",
+   "normal": "f_dress_09_nrm_n.webp",
+   "trans": false,
+   "tint": [
+    1.5,
+    1.45,
+    1.6
+   ],
+   "rough": 0.4,
+   "metal": 0.15,
+   "detail": "jacquard"
+  },
+  {
+   "name": "toigo_ankle_boots_femal",
+   "kind": "cloth",
+   "albedo": "bootsankle.webp",
+   "normal": "bootsankle_norm_n.webp",
+   "trans": false,
+   "tint": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "desat": 1
+  },
+  {
+   "name": "toigo_gloves_lon",
+   "kind": "cloth",
+   "albedo": "gloves01uv.webp",
+   "trans": false,
+   "tint": [
+    0.14,
+    0.13,
+    0.16
+   ],
+   "desat": 1,
+   "rough": 0.4
+  }
+ ]
+}

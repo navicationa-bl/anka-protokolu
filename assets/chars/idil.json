@@ -1,0 +1,72 @@
+{
+ "id": "idil",
+ "hip_ratio": 0.9443696634496187,
+ "height": 1.5915574283540135,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "young_lightskinned_female_diffuse_bronze.webp",
+   "normal": "young_lightskinned_female_diffuse_bronze_n.webp",
+   "rough_tex": "young_lightskinned_female_diffuse_bronze_r.webp",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "deepblue_eye.webp"
+  },
+  {
+   "name": "eyebrow011",
+   "kind": "brow",
+   "albedo": "eyebrow011_h.webp",
+   "tint": [
+    0.08,
+    0.06,
+    0.1
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "elvs_witchy_lil_bob",
+   "kind": "hair",
+   "albedo": "redhair_h.webp",
+   "tint": [
+    0.2,
+    0.12,
+    0.34
+   ],
+   "double": true
+  },
+  {
+   "name": "mindfront_f_ninj",
+   "kind": "cloth",
+   "albedo": "f_ninja.webp",
+   "normal": "f_ninja_nrm_n.webp",
+   "trans": false,
+   "tint": [
+    1.2,
+    1.15,
+    1.4
+   ]
+  }
+ ]
+}

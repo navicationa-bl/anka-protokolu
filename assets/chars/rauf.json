@@ -1,0 +1,93 @@
+{
+ "id": "rauf",
+ "hip_ratio": 1.054662394861047,
+ "height": 1.7389291979570107,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "jartur_mid_old_slavic_male_with_genitals_and_beard_lsdif_lighter.webp",
+   "normal": "jartur_mid_old_slavic_male_with_genitals_and_beard_lsdif_lighter_n.webp",
+   "rough_tex": "jartur_mid_old_slavic_male_with_genitals_and_beard_lsdif_lighter_r.webp",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "brown_eye.webp"
+  },
+  {
+   "name": "mindfront_eyebrows_05",
+   "kind": "brow",
+   "albedo": null,
+   "tint": [
+    0.3,
+    0.27,
+    0.25
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "short01",
+   "kind": "hair",
+   "albedo": "short01_diffuse_h.webp",
+   "tint": [
+    0.3,
+    0.27,
+    0.25
+   ],
+   "double": true
+  },
+  {
+   "name": "elvs_emt_uniform_jacket_mal",
+   "kind": "cloth",
+   "albedo": "rescueteam_jacket.webp",
+   "trans": false,
+   "tint": [
+    1.25,
+    0.85,
+    0.35
+   ],
+   "desat": 1,
+   "detail": "linen"
+  },
+  {
+   "name": "cortu_cargo_pant",
+   "kind": "cloth",
+   "albedo": "cargo_pants_diff.webp",
+   "normal": "cargo_pants_norm_n.webp",
+   "trans": false,
+   "tint": [
+    0.5,
+    0.48,
+    0.45
+   ],
+   "desat": 1
+  },
+  {
+   "name": "mindfront_shoes_biker_boots_mal",
+   "kind": "cloth",
+   "albedo": "shoes_biker_boots.webp",
+   "normal": "shoes_biker_boots_nrm_n.webp",
+   "trans": false
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "id": "nermin",
+ "hip_ratio": 0.9340921621762588,
+ "height": 1.597926392326225,
+ "materials": [
+  {
+   "name": "skin",
+   "kind": "skin",
+   "albedo": "middleage_eurasian_female_diffuse.webp",
+   "normal": "middleage_eurasian_female_diffuse_n.webp",
+   "rough_tex": "middleage_eurasian_female_diffuse_r.webp",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "low-poly",
+   "kind": "eye",
+   "albedo": "brown_eye.webp"
+  },
+  {
+   "name": "eyebrow002",
+   "kind": "brow",
+   "albedo": "eyebrow002_h.webp",
+   "tint": [
+    0.28,
+    0.18,
+    0.12
+   ]
+  },
+  {
+   "name": "eyelashes02",
+   "kind": "lash",
+   "albedo": "eyelashes02.webp",
+   "tint": [
+    0.03,
+    0.025,
+    0.025
+   ]
+  },
+  {
+   "name": "teeth_base",
+   "kind": "teeth",
+   "albedo": "teeth.webp"
+  },
+  {
+   "name": "elvs_braid_bun",
+   "kind": "hair",
+   "albedo": "bunstex12_h_gen.webp",
+   "tint": [
+    0.28,
+    0.18,
+    0.12
+   ],
+   "double": true
+  },
+  {
+   "name": "toigo_long_full_skir",
+   "kind": "cloth",
+   "albedo": "skirtfulllong.webp",
+   "trans": false
+  },
+  {
+   "name": "mindfront_knitted_sweater_0",
+   "kind": "cloth",
+   "albedo": "knitted_sweater_02.webp",
+   "normal": "knitted_sweater_02_nrm_n.webp",
+   "trans": false
+  },
+  {
+   "name": "mindfront_shoes_monk_strap_femal",
+   "kind": "cloth",
+   "albedo": "shoes_monk_strap.webp",
+   "normal": "shoes_monk_strap_nrm_n.webp",
+   "trans": false
+  },
+  {
+   "name": "elvs_ladies_apro",
+   "kind": "cloth",
+   "albedo": "apron2.webp",
+   "trans": false
+  }
+ ]
+}
