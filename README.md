@@ -2,7 +2,7 @@
 
 Bilgisayar ve Android için açık dünya aksiyon RPG. Tek başına ya da 16 kişiye kadar çevrimiçi oynanır. Tarayıcıda çalışmaz: indirip açtığın gerçek bir oyundur.
 
-![Sekiz kahraman, gece Nova Galata](docs/img/kapak.jpg)
+![Deniz ve ekibi, gece Nova Galata](docs/img/kapak.jpg)
 
 ## İndir
 
