@@ -4,7 +4,7 @@ signal status(text: String)
 signal roster()
 signal chat(who: String, text: String)
 signal lan(list: Array)
-const PORT := 24760; const DISC := 24761; const VER := 1; const MAXP := 16
+const PORT := 24760; const DISC := 24761; const VER := 2; const MAXP := 16
 var online := false; var peers := {}; var puppets := {}; var code := ""; var ext_ip := ""; var dedicated := false; var _ws := false
 var _t := 0.0; var _te := 0.0; var _tw := 0.0; var _udp: PacketPeerUDP; var _tl := 0.0; var _lan := {}; var _seen := {}; var _upnp: Thread; var _flood := {}
 const EK := ["yanki_avci", "yanki_buyucu", "yanki_dev", "naip_muhafizi", "drone", "sentinel", "spider", "kolos", "dragon", "gumus_maske", "kaiju", "anka"]
@@ -146,8 +146,8 @@ func _send_enemies(g: Node) -> void:
 	if g == null or not g.ready_ or not peers.has(id) or s.size() != 9 or not s[0] is Vector3 or not (s[0] as Vector3).is_finite(): return
 	if not puppets.has(id): var p := Remote.new(); p.pname = peers[id].n; g.add_child(p); p.global_position = s[0]; puppets[id] = p
 	puppets[id].apply(s)
-func slash(id: String, r: float, tilt: float) -> void: if online: rpc("p_slash", id, r, tilt)
-@rpc("any_peer", "unreliable") func p_slash(id: String, r: float, tilt: float) -> void: var k := multiplayer.get_remote_sender_id(); if puppets.has(k) and DB.HEROES.has(id): puppets[k].slash(id, clampf(r, .5, 12), tilt)
+func slash(id: String, k: String, th: float) -> void: if online: rpc("p_slash", id, k, th)
+@rpc("any_peer", "unreliable") func p_slash(id: String, k: String, th: float) -> void: var w := multiplayer.get_remote_sender_id(); if puppets.has(w) and DB.HEROES.has(id) and DB.STRIKE.has(k): puppets[w].slash(id, k, clampf(th, .02, 1.0))
 
 # ---------------------------------------------------------------- combat replication
 func enemy_attack(e: Node3D, i: int, tp: Vector3) -> void: e.begin_attack(i, tp); if online: rpc("c_attack", e.nid, i, tp)

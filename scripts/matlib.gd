@@ -2,7 +2,7 @@ class_name MatLib
 ## Named material registry: meshes baked by the pipeline carry only names, everything visual is bound here.
 static var cache := {}
 const TILED := { # name: [texture set, metres per repeat, tint, normal, rough_mul, metal(-1 = map), puddles, macro]
-	"asphalt": ["asphalt", 4.0, Color(.62, .62, .64), 1.0, 1.0, 0.0, 1.0, .5], "asphalt_old": ["asphalt_old", 9.0, Color(.8, .8, .82), 1.0, 1.0, 0.0, 1.0, .4],
+	"asphalt": ["asphalt_old", 11.0, Color(.42, .43, .47), 1.3, .92, 0.0, 1.0, .6], "asphalt_old": ["asphalt_old", 9.0, Color(.6, .6, .63), 1.0, 1.0, 0.0, 1.0, .4],
 	"sidewalk": ["pave", 2.4, Color(.86, .85, .83), 1.0, 1.0, 0.0, .55, .35], "curb": ["concrete", 2.0, Color(.72, .72, .7), .6, 1.0, 0.0, 0.0, .3], "plaza": ["plaza", 3.0, Color(.85, .84, .83), .8, .8, 0.0, .5, .3],
 	"herring": ["herring", 2.2, Color(.9, .85, .8), 1.0, 1.0, 0.0, .4, .35], "cobble": ["cobble", 2.6, Color(.8, .8, .8), 1.2, .9, 0.0, .5, .35], "cobble2": ["cobble2", 2.6, Color(.85, .82, .8), 1.2, 1.0, 0.0, .5, .3],
 	"stone": ["stone", 3.2, Color(.93, .9, .86), .8, 1.0, 0.0, 0.0, .25], "castle": ["castle", 3.4, Color(.95, .93, .9), 1.2, 1.0, 0.0, 0.0, .3], "medieval": ["medieval", 3.0, Color(1, 1, 1), 1.2, 1.0, 0.0, 0.0, .3],
@@ -46,7 +46,7 @@ static func get_mat(n: String) -> Material:
 			"paint", "paint_yellow":
 				var s := ShaderMaterial.new(); s.shader = load("res://shaders/roadpaint.gdshader"); s.set_shader_parameter("col", Color(.85, .85, .83) if n == "paint" else Color(.9, .62, .1)); m = s
 			"neonsign":
-				var s := StandardMaterial3D.new(); s.albedo_texture = load("res://assets/signs/neon.png"); s.emission_enabled = true; s.emission_texture = s.albedo_texture; s.emission_energy_multiplier = 2.6; s.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; s.emission = Color.WHITE; m = s
+				var s := StandardMaterial3D.new(); s.albedo_texture = load("res://assets/signs/neon.png"); s.emission_enabled = true; s.emission_texture = s.albedo_texture; s.emission_energy_multiplier = 3.6; s.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; s.emission = Color.WHITE; m = s
 			"water_pool":
 				var s := StandardMaterial3D.new(); s.albedo_color = Color(.03, .12, .14, .8); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.roughness = .03; s.metallic = .2; m = s
 			"belt":

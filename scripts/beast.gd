@@ -17,8 +17,11 @@ func setup(id: String) -> Beast:
 	if not _mats.has(id): var s := ShaderMaterial.new(); s.shader = load("res://shaders/echo.gdshader"); s.set_shader_parameter("alb", load("res://assets/tex/g_rock_d.jpg")); s.set_shader_parameter("nrm", load("res://assets/tex/g_rock_n.jpg")); s.set_shader_parameter("glow", S[3]); s.set_shader_parameter("base", S[4] * 2.2); s.set_shader_parameter("power", S[5]); s.set_shader_parameter("feather", 1.0 if id == "anka" else 0.0); _mats[id] = s
 	for mi in m.find_children("*", "MeshInstance3D", true, false): mi.material_override = _mats[id]; mi.extra_cull_margin = 6.0; meshes.append(mi)
 	sk = m.find_child("Skeleton3D", true, false); anim = AnimationPlayer.new(); m.add_child(anim); anim.root_node = NodePath(".."); anim.add_animation_library("", lib(S[1])); anim.playback_default_blend_time = .2; play("idle"); return self
+var tempo := 1.0; var _spd := 1.0
+func _process(_dt: float) -> void: if anim: anim.speed_scale = _spd * tempo
 func play(n: String, blend := .2, speed := 1.0, restart := false) -> void:
 	if not anim.has_animation(n): return
+	_spd = speed
 	if _cur == n and anim.is_playing() and not restart: anim.speed_scale = speed; return
 	_cur = n
 	if restart: anim.stop(true)

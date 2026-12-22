@@ -13,12 +13,16 @@ func apply(s: Array) -> void: # [pos, yaw, hero, anim, speed, weapon, vehicle, h
 	if h != hid and ResourceLoader.exists("res://assets/chars/%s.glb" % h.validate_filename()):
 		hid = h; if vis: vis.queue_free()
 		vis = CharVisual.new(); add_child(vis); vis.setup(h); vis.equip(DB.HEROES["deniz" if h.begins_with("deniz") else h].w if DB.HEROES.has("deniz" if h.begins_with("deniz") else h) else "")
-	if vis: vis.play(str(s[3]), .15, clampf(float(s[4]), .05, 4.0)); vis.show_weapon(bool(s[5]))
+	if vis and _busy <= 0.0: vis.play(str(s[3]), .15, clampf(float(s[4]), .05, 4.0))
+	if vis: vis.show_weapon(bool(s[5]))
 	if str(s[6]) != veh:
 		veh = str(s[6]); if car: car.queue_free(); car = null
 		if veh in ["car", "van", "bus", "truck"]: car = Vehicle.visual(veh, Color(.05, .22, .5)); add_child(car)
 	if vis: vis.visible = veh == "" or veh == "car"; vis.position = Vector3(.36, -.28, -.1) if veh == "car" else Vector3.ZERO
 	if bool(s[8]) and wings == null: wings = AnkaWings.new(); add_child(wings); wings.position = Vector3(0, 1.32, -.14)
 	if wings: wings.show_w(bool(s[8]))
-func slash(id: String, r: float, tilt: float) -> void: var c: Color = DB.EL[DB.HEROES[id].el].c; if r < 14: Fx.slash(Transform3D(Basis(Vector3.UP, rotation.y + PI), global_position + Vector3.UP * 1.1), c, r * .92, 150, .26, tilt); Sfx.at("swing", global_position, -8.0)
-func _physics_process(dt: float) -> void: global_position = global_position.lerp(np, 1.0 - exp(-12.0 * dt)) if global_position.distance_to(np) < 25 else np; rotation.y = lerp_angle(rotation.y, ny, 1.0 - exp(-12.0 * dt))
+func slash(id: String, k: String, th: float) -> void:
+	if vis: vis.strike(DB.STRIKE[k], th, th + .32); _busy = th + .28
+	Sfx.at("swing", global_position, -8.0); var tw := create_tween(); tw.tween_interval(maxf(.01, th - .04)); tw.tween_callback(func(): Hero.Fx_strike(global_position, Basis(Vector3.UP, rotation.y), k, DB.HEROES[id].el, 3.4, false))
+var _busy := 0.0
+func _physics_process(dt: float) -> void: _busy -= dt; global_position = global_position.lerp(np, 1.0 - exp(-12.0 * dt)) if global_position.distance_to(np) < 25 else np; rotation.y = lerp_angle(rotation.y, ny, 1.0 - exp(-12.0 * dt))

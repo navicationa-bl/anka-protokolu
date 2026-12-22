@@ -1,6 +1,7 @@
 class_name CharVisual extends Node3D
 ## Loads a rigged realistic character, builds its materials and plays the shared clip library.
 static var _lib: AnimationLibrary
+static var _lib2: AnimationLibrary
 static var _mats := {}
 static var _info := {}
 const LOOPS := ["idle","walk","run","jog","sprint","dance","swim","fly","talk","sit_","sitting","zombie_idle","zombie_walk","zombie_run","crouch","polearm_idle","polearm_run","levitate_idle","pistol_idle","pistol_walk","strafe","glide","freefall","fighting_idle","one_hand_weapon_idle","rifle_idle","rifle_run","rifle_walk","driving","sleeping","singing","tightrope","spell_simple_idle","staff_spin","ninjajump_idle","dizzy","climb_ladder","ladder_idle","fixing","hammering","mining","kneel","meditate","texting","guitar","wall_run"]
@@ -28,6 +29,10 @@ static func lib() -> AnimationLibrary:
 				if String(n).begins_with(l) and not String(n).ends_with("_start") and not String(n).ends_with("exit") and not String(n).ends_with("enter"):
 					a.loop_mode = Animation.LOOP_LINEAR
 					break
+		var extra: AnimationLibrary = load("res://assets/chars/anims2.res") # mirrored combat clips
+		for n in extra.get_animation_list(): _lib.add_animation(n, extra.get_animation(n))
+		_lib2 = AnimationLibrary.new()
+		for n in _lib.get_animation_list(): _lib2.add_animation(n, _lib.get_animation(n))
 	return _lib
 
 static func tex(p, base := "chars") -> Texture2D:
@@ -81,7 +86,7 @@ func setup(char_id: String) -> CharVisual:
 	skel = model.find_child("Skeleton3D", true, false)
 	skel.motion_scale = info.hip_ratio
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		meshes.append(mi)
+		meshes.append(mi); mi.layers = 3
 		if mi.name.begins_with("Face"): face = mi
 		else: outfit = mi
 		for i in mi.mesh.get_surface_count():
@@ -91,16 +96,35 @@ func setup(char_id: String) -> CharVisual:
 		mi.extra_cull_margin = 1.0
 	anim = AnimationPlayer.new(); model.add_child(anim)
 	anim.root_node = anim.get_path_to(model)
-	anim.add_animation_library("", lib())
+	anim.add_animation_library("", lib()); anim.add_animation_library("b", _lib2)
 	anim.playback_default_blend_time = 0.15
 	return self
 
+## The library is mounted twice ("" and "b") so a clip can blend into a fresh copy of itself.
+var _alt := false; var _spd := 1.0; var _sk: Array = []; var _st := 0.0; var _frz := 0.0; var tempo := 1.0
 func play(n: String, blend := 0.15, speed := 1.0, restart := false) -> void:
+	n = n.trim_prefix("b/")
 	if not anim.has_animation(n): push_warning("no anim " + n); return
-	if _cur == n and anim.is_playing() and not restart: anim.speed_scale = speed; return
-	_cur = n
-	if restart: anim.stop(true)
-	anim.play(n, blend); anim.speed_scale = speed
+	_spd = speed
+	if _cur == n and _sk.is_empty() and anim.is_playing() and not restart: return
+	_sk = []
+	if restart: _alt = not _alt
+	_cur = n; anim.play("b/" + n if _alt else n, blend); anim.speed_scale = speed * tempo
+	if restart: anim.seek(0.0)
+## Plays S = [clip, start, contact, end] so that the contact pose lands exactly at `th` seconds: a coiled wind-up, a snap through the hit, then a settling follow-through.
+func strike(S: Array, th: float, dur: float, blend := .05) -> void:
+	if not anim.has_animation(S[0]): push_warning("no anim " + str(S[0])); return
+	_alt = not _alt; _cur = S[0]; _sk = [S[1], S[2], S[3], maxf(th, .02), maxf(dur, th + .05)]; _st = 0.0; _frz = 0.0
+	anim.play_section("b/" + _cur if _alt else _cur, S[1], minf(S[3] + .02, length(_cur)), blend); anim.speed_scale = 1.0
+func _clip_t(x: float) -> float:
+	if x < _sk[3]: return lerpf(_sk[0], _sk[1], pow(x / _sk[3], 1.7))
+	var u := clampf((x - _sk[3]) / (_sk[4] - _sk[3]), 0.0, 1.0); return lerpf(_sk[1], _sk[2], 1.0 - pow(1.0 - u, 2.6))
+func freeze(s: float) -> void: _frz = maxf(_frz, s)
+func _drive(dt: float) -> void:
+	if anim == null or dt <= 0.0: return
+	if _frz > 0.0: _frz -= dt; anim.speed_scale = 0.0; return
+	if _sk.is_empty(): anim.speed_scale = _spd * tempo; return
+	_st += dt * tempo; anim.speed_scale = maxf(0.0, (_clip_t(_st) - anim.current_animation_position) / dt) if anim.is_playing() else 0.0
 
 ## Attach a weapon model; grip frame is derived from the rest pose of the hand so every body fits.
 var weapons: Array[Node3D] = []
@@ -142,6 +166,7 @@ func fx(param: String, v: Variant) -> void:
 	for m in meshes: m.set_instance_shader_parameter(param, v)
 
 func _process(dt: float) -> void:
+	_drive(dt)
 	if face == null: return
 	_next_blink -= dt
 	if _next_blink < 0.0: _blink = 1.0; _next_blink = randf_range(1.8, 5.0)

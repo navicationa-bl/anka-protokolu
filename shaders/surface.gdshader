@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 // shared solid surface: PBR set + metre UVs + rain wetness + macro variation
-global uniform float wetness;
+global uniform float wetness; global uniform float damp;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -26,8 +26,8 @@ void fragment(){
 	else a *= mix(tint, tint*paint.rgb, paint.a);
 	float up = clamp(wn.y, 0.0, 1.0); float r = clamp(o.g*rough_mul, .04, 1.0);
 	float grime = (1.0 - smoothstep(0.0, 2.2, wp.y - floor(wp.y*0.0))) * 0.0;
-	float wet = wetness*(.35 + .65*up);
-	float pud = puddles*smoothstep(.56, .68, vn(wp.xz*.22) + .25*vn(wp.xz*1.3) - .12)*up*smoothstep(.15, .7, wetness);
+	float wn_ = max(wetness, puddles > 0.0 ? damp*puddles : 0.0); float wet = wn_*(.35 + .65*up);
+	float pud = puddles*smoothstep(.56, .68, vn(wp.xz*.22) + .25*vn(wp.xz*1.3) - .12)*up*smoothstep(.15, .7, wn_);
 	a *= 1.0 - wet*.38 - grime; r = mix(r, r*.42, wet); r = mix(r, .03, pud); a = mix(a, a*.55, pud);
 	ALBEDO = a; ROUGHNESS = r; METALLIC = metal >= 0.0 ? metal : o.b; AO = o.r; AO_LIGHT_AFFECT = .3; SPECULAR = mix(.45, .55, wet);
 	NORMAL_MAP = texture(normal_tex, uv).xyz; NORMAL_MAP_DEPTH = normal_strength*(1.0 - pud);

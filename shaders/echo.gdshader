@@ -15,5 +15,5 @@ void fragment(){
 	float pulse = .72+.28*sin(TIME*1.8 + rp.z*2.0); float fr = pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0), 4.0);
 	ALBEDO = base*(.35+1.7*lum); NORMAL_MAP = nm; NORMAL_MAP_DEPTH = 1.4; ROUGHNESS = mix(.72,.34,lum); METALLIC = metal; 
 	float d = n3(rp*6.0); if (d < dissolve) discard; float edge = smoothstep(dissolve+.12,dissolve,d)*step(.001,dissolve);
-	EMISSION = glow*(crack*power*pulse + fr*.35 + edge*8.0) + vec3(1.0,.9,.8)*flash*1.6;
+	EMISSION = glow*(crack*power*pulse + fr*.35 + edge*8.0) + vec3(1.0,.9,.8)*flash*(.12+fr*3.0);
 }

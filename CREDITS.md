@@ -22,18 +22,19 @@ Kaynak: [MakeHuman topluluk varlık paketleri](https://static.makehumancommunity
 | culturalibre_hair_13 | culturalibre |
 | culturalibre_sneakers | culturalibre |
 | elvs_50s_updo | Elvaerwyn |
+| elvs_ashley_may_hair | Elvaerwyn |
 | elvs_braid_bun | Elvaerwyn |
 | elvs_disco_pants_skinny | Elvaerwyn |
 | elvs_emt_uniform_jacket_male | Elvaerwyn |
 | elvs_grump_hair | Elvaerwyn |
+| elvs_hazel_hair | Elvaerwyn |
 | elvs_hooded_sweat_jacket1 | Elvaerwyn |
 | elvs_ladies_apron | Elvaerwyn |
 | elvs_lara_tank1 | Elvaerwyn |
 | elvs_male_coveralls_1 | Elvaerwyn |
 | elvs_male_tankshirt1 | Elvaerwyn |
 | elvs_racing_fire_suit_female1 | Elvaerwyn |
-| elvs_short_side_do | Elvaerwyn |
-| elvs_wavy_bob | Elvaerwyn |
+| elvs_that_80s_babe_hair | Elvaerwyn |
 | elvs_witchy_lil_bob | Elvaerwyn |
 | mindfront_f_dress_09 | Mindfront |
 | mindfront_f_ninja | Mindfront |
@@ -51,7 +52,7 @@ Kaynak: [MakeHuman topluluk varlık paketleri](https://static.makehumancommunity
 
 ## CC0 ile kullanılan kıyafet ve saçlar
 
-braid01 (makehuman_system), cortu_cargo_pants (Cortu), culturalibre_hero-heroine_hood_2 (culturalibre), culturalibre_hero_mask_1 (culturalibre), culturalibre_male_boots (culturalibre), culturalibre_motorcycle_helmet (culturalibre), donitz_monk_robe (Donitz), donitz_monk_robe_hood (Donitz), eyebrow001 (makehuman_system), eyebrow002 (makehuman_system), eyebrow006 (makehuman_system), eyebrow009 (makehuman_system), eyebrow010 (makehuman_system), eyebrow011 (makehuman_system), eyebrow012 (makehuman_system), eyelashes02 (makehuman_system), learning_mma_fighting_gloves (learning), low-poly (makehuman_system), matcreator_mc-bodysuit-2021 (MatCreator), matcreator_mc-scifi-armor_guardian (MatCreator), matcreator_mc-scifi-armor_helios (MatCreator), matcreator_mc-scifi-armor_jupiter7 (MatCreator), matcreator_mc-skinsuit_2022 (MatCreator), mindfront_eyebrows_04 (Mindfront), mindfront_eyebrows_05 (Mindfront), mindfront_eyebrows_08 (Mindfront), mindfront_eyebrows_14 (Mindfront), rehmanpolanski_viking_pants (RehmanPolanski), short01 (makehuman_system), short02 (makehuman_system), short03 (makehuman_system), short04 (makehuman_system), teeth_base (makehuman_system), toigo_ankle_boots_female (MargaretToigo), toigo_female_double-breasted_suit (MargaretToigo), toigo_gloves_long (MargaretToigo), toigo_gloves_medium (MargaretToigo), toigo_gloves_short (MargaretToigo), toigo_long_full_skirt (MargaretToigo), toigo_male_suit_3 (MargaretToigo), toigo_suit_with_dinner_jacket (MargaretToigo).
+cortu_cargo_pants (Cortu), culturalibre_hero-heroine_hood_2 (culturalibre), culturalibre_hero_mask_1 (culturalibre), culturalibre_male_boots (culturalibre), culturalibre_motorcycle_helmet (culturalibre), donitz_monk_robe (Donitz), donitz_monk_robe_hood (Donitz), eyebrow001 (makehuman_system), eyebrow002 (makehuman_system), eyebrow006 (makehuman_system), eyebrow009 (makehuman_system), eyebrow010 (makehuman_system), eyebrow011 (makehuman_system), eyebrow012 (makehuman_system), eyelashes02 (makehuman_system), learning_mma_fighting_gloves (learning), low-poly (makehuman_system), matcreator_mc-bodysuit-2021 (MatCreator), matcreator_mc-scifi-armor_guardian (MatCreator), matcreator_mc-scifi-armor_helios (MatCreator), matcreator_mc-scifi-armor_jupiter7 (MatCreator), matcreator_mc-skinsuit_2022 (MatCreator), mindfront_eyebrows_04 (Mindfront), mindfront_eyebrows_05 (Mindfront), mindfront_eyebrows_08 (Mindfront), mindfront_eyebrows_14 (Mindfront), rehmanpolanski_viking_pants (RehmanPolanski), short01 (makehuman_system), short02 (makehuman_system), short03 (makehuman_system), short04 (makehuman_system), teeth_base (makehuman_system), toigo_ankle_boots_female (MargaretToigo), toigo_female_double-breasted_suit (MargaretToigo), toigo_gloves_long (MargaretToigo), toigo_gloves_medium (MargaretToigo), toigo_gloves_short (MargaretToigo), toigo_long_full_skirt (MargaretToigo), toigo_male_suit_3 (MargaretToigo), toigo_suit_with_dinner_jacket (MargaretToigo).
 
 ## Poly Haven modelleri (CC0)
 

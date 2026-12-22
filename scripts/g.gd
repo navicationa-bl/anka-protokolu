@@ -4,7 +4,7 @@ signal changed(what: String)
 signal toast(text: String, icon: String)
 const PATH := "user://kayit.json"
 var s := {}
-var set_ := {"q": 2, "vol": .8, "mus": .55, "sens": 1.0, "invert": false, "fps": 60, "scale": 1.0, "vsync": true, "shake": true, "touch_scale": 1.0}
+var set_ := {"q": 2, "vol": .8, "mus": .55, "sens": 1.0, "invert": false, "fps": 60, "scale": 1.0, "vsync": true, "shake": true, "touch_scale": 1.0, "flash": true, "auto": true, "gv": 2}
 var play_time := 0.0
 var no_save := false
 var dirty := false; var _t := 0.0
@@ -22,13 +22,22 @@ func _ready() -> void:
 func load_all() -> void:
 	if FileAccess.file_exists("user://ayar.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://ayar.json"))
-		if d is Dictionary: set_.merge(d, true)
-	elif OS.has_feature("mobile"): set_.q = 0; set_.scale = .77
+		if d is Dictionary:
+			if int(d.get("gv", 1)) < 2: d.erase("q"); d.erase("scale"); d.erase("gv"); detect()
+			set_.merge(d, true)
+	else: detect()
 	for p in [PATH, PATH + ".bak"]:
 		if not FileAccess.file_exists(p): continue
 		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if d is Dictionary and d.has("own") and d.has("party"):
 			var f := fresh(); f.merge(d, true); s = f; return
+## First start: a quality level the graphics chip should carry; Game._pace then fine-tunes the resolution.
+func detect() -> void:
+	if OS.has_feature("mobile"): set_.q = 1; set_.scale = .8; return
+	match RenderingServer.get_video_adapter_type():
+		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: set_.q = 2
+		RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU: set_.q = 1; set_.scale = .85
+		RenderingDevice.DEVICE_TYPE_CPU: set_.q = 0; set_.scale = .7
 func save() -> void:
 	if no_save: return
 	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)

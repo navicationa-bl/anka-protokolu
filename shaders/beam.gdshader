@@ -1,0 +1,4 @@
+shader_type spatial;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform sampler2D sweep : filter_linear_mipmap, repeat_enable; uniform vec3 deep : source_color; uniform vec3 tint : source_color; uniform vec3 core : source_color; uniform float k = 0.0; uniform float rep = 1.0; uniform float gain = 2.0; uniform float shaft = 0.0;
+void fragment(){ float x = abs(UV.x*2.0-1.0); float w = (1.0-k*.8)*mix(pow(clamp(sin(3.14159*UV.y),1e-4,1.0),.75), 1.0, shaft); float n = texture(sweep, vec2(UV.y*rep-k*1.5, UV.x*.5)).r; float b = smoothstep(w+1e-3, w*.1, x)*(.35+n); float c0 = smoothstep(w*.32+1e-3, .0, x); float e = mix(smoothstep(.0,.03,UV.y)*smoothstep(1.0,.94,UV.y), smoothstep(.0,.55,UV.y), shaft); float a = (1.0-k)*e; ALBEDO = clamp((mix(deep,tint,b)*b + core*c0*1.6)*gain*a, vec3(0.0), vec3(9.0)); ALPHA = clamp(b*.3+c0*.4,0.0,1.0)*a; PREMUL_ALPHA_FACTOR = 1.0; }

@@ -41,7 +41,7 @@ func _top(a: String) -> void:
 	if a == "build": Game.inst.fac.toggle()
 	else: open("pause" if a == "menu" else a)
 func _ult_ui() -> void:
-	ult_c = Control.new(); ult_c.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(UiKit.full(ult_c)); ult_c.visible = false
+	ult_c = Control.new(); ult_c.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(ult_c)); ult_c.visible = false
 func portrait(id: String) -> Texture2D: var p := "res://assets/ui/face_%s.webp" % G.model(id); return load(p) if ResourceLoader.exists(p) else null
 func art(id: String) -> Texture2D: var p := "res://assets/ui/art_%s.webp" % G.model(id); return load(p) if ResourceLoader.exists(p) else null
 var _cards := []
@@ -71,7 +71,7 @@ func _notification(w: int) -> void:
 func _swapped() -> void: var id: String = Game.inst.hero.me.id; var c: Color = DB.EL[DB.HEROES[id].el].c; for d in [d_skill, touch.skill]: d.icon = load("res://assets/ui/i_el_%s.png" % DB.HEROES[id].el); d.col = c; d_ult.col = c; touch.ult.col = c; if _cards.size() != Game.inst.hero.team.size(): party()
 func _process(dt: float) -> void:
 	var g := Game.inst; if g == null or not g.ready_ or g.hero == null: return
-	var h := g.hero; var m: Dictionary = h.me; hud.visible = not g.fac.mode and not (g.cam.cine and h.st != "ult") and not menus.visible and not dlg.visible; touch.visible = Inp.touch and hud.visible and not Inp.blocked
+	var h := g.hero; var m: Dictionary = h.me; hud.visible = not g.fac.mode and not g.cam.cine and not menus.visible and not dlg.visible; touch.visible = Inp.touch and hud.visible and not Inp.blocked
 	hp.value = m.hp / m.mhp; hp_lag.value = lerpf(hp_lag.value, hp.value, 1.0 - exp(-3.0 * dt)) if hp_lag.value > hp.value else hp.value; hp_l.text = "%d / %d" % [int(m.hp), int(m.mhp)]; name_l.text = "%s   Sv.%d" % [G.hero_name(m.id), int(G.s.own[m.id].lv)]; shield_b.visible = h.shield > 0; shield_b.value = h.shield / m.mhp / .45; stam.value = h.stam / 100.0; stam.modulate.a = 0.0 if h.stam > 99 else 1.0; bars.low = 1.0 if hp.value < .28 and h.st != "dead" else 0.0
 	(hp.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(.45, .88, .5) if hp.value > .3 else Color(1, .35, .25)
 	for d in [d_skill, touch.skill]: d.cd = m.cd; d.cdmax = DB.HEROES[m.id].skill[8]
@@ -119,7 +119,7 @@ func callout(t: String, el := "isima") -> void:
 func region(a: String, b: String) -> void: if reg_a.text == a: return; reg_a.text = a; reg_b.text = b; var tw := reg_box.create_tween(); tw.tween_property(reg_box, "modulate:a", 1.0, .6); tw.tween_interval(2.2); tw.tween_property(reg_box, "modulate:a", 0.0, .8)
 func combo(n: int) -> void:
 	combo_l.visible = n > 2; combo_l.text = str(n); if n > 2: combo_l.scale = Vector2(1.25, 1.25); combo_l.create_tween().tween_property(combo_l, "scale", Vector2.ONE, .12)
-func damaged(_a: float) -> void: bars.hurt = 1.0
+func damaged(_a: float) -> void: bars.hurt = 1.0; Fx.pulse("hurt", .8)
 func on_kill(e: Enemy) -> void: if e.boss: callout(e.d.n + " YENİLDİ", "isima"); Sfx.play("quest")
 func boss_intro(e: Enemy) -> void: boss_hp.value = 0; region(e.d.n, "TEHLİKE")
 func ult_show(id: String, n: String) -> void: # diagonal cut-in

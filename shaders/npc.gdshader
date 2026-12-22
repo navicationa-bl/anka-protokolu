@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, depth_prepass_alpha;
+global uniform vec3 rim_col;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D spec_tex : hint_default_black, filter_linear_mipmap;
@@ -19,6 +20,7 @@ void fragment(){
 	float sp = texture(spec_tex, UV).r;
 	ROUGHNESS = clamp(0.92 - sp * 0.55, 0.3, 1.0); SPECULAR = 0.4;
 	SSS_STRENGTH = sss;
-	EMISSION = fx_color.rgb * flash * 2.0;
+	vec3 upv=normalize((VIEW_MATRIX*vec4(0.0,1.0,0.0,0.0)).xyz); float nv=clamp(1.0-dot(NORMAL,VIEW),0.0,1.0); float rm=nv*nv*nv*smoothstep(-.55,.75,dot(NORMAL,upv)+NORMAL.x*.35);
+	EMISSION = fx_color.rgb * flash * 2.0 + rim_col*rm*(ALBEDO*.8+.03);
 	if (dissolve > 0.0) { float n = h3(floor(op*40.0)); if (n < dissolve) discard; EMISSION += fx_color.rgb * smoothstep(dissolve+.12, dissolve, n) * 6.0; }
 }

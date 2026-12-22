@@ -9,7 +9,9 @@ func setup(id: String) -> Mech:
 func play(n: String, _b := .1, _s := 1.0, _r := false) -> void: act = n; at = 0.0
 func length(n: String) -> float: return {"shoot": 1.1, "stomp": 1.5, "charge": 1.4, "death": 1.2}.get(n, 1.0)
 func fx(_p: String, _v: Variant) -> void: pass
+var tempo := 1.0
 func _process(dt: float) -> void:
+	dt *= tempo
 	at += dt; ph += dt * (2.0 + spd * 1.6)
 	if kind == "drone":
 		for i in 4: parts["rotor%d" % i][0].rotation.y += dt * (44.0 if not dead else 6.0) * (1 if i % 2 == 0 else -1)

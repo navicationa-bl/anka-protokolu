@@ -11,17 +11,19 @@ func _ready() -> void:
 	if args.has("fresh"): G.no_save = true; G.s = G.fresh()
 	if args.has("q"): G.set_.q = int(args.q)
 	if args.has("scale"): G.set_.scale = float(args.scale)
-	ui = Ui.new(); add_child(ui)
+	add_child(Post.new()); ui = Ui.new(); add_child(ui)
 	if args.has("bot"): bot = load("res://dev/bot.gd").new(); add_child(bot); Inp.bot = true
 	if args.has("net"): add_child(load("res://dev/nettest.gd").new())
 	if args.has("shots"): add_child(load("res://dev/shots.gd").new())
+	if args.has("lab"): add_child(load("res://dev/lab.gd").new())
 	apply_settings()
 	if args.has("play"): await start()
 	else: ui.title()
 func apply_settings() -> void:
-	var v := get_viewport(); var q: int = G.set_.q; v.scaling_3d_scale = G.set_.scale; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if G.set_.scale < .99 and q >= 2 and RenderingServer.get_current_rendering_method() == "forward_plus" else Viewport.SCALING_3D_MODE_BILINEAR
+	var v := get_viewport(); var q: int = G.set_.q; apply_scale()
 	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 3 else Viewport.SCREEN_SPACE_AA_SMAA; v.mesh_lod_threshold = [4.0, 2.0, 1.0, .7][q]; Engine.max_fps = int(G.set_.fps); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if G.set_.vsync else DisplayServer.VSYNC_DISABLED)
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], q < 3); if world: world.apply_quality(q); Sfx.apply()
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], q < 3); Fx.low = q == 0; var sq: int = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][q]; RenderingServer.directional_soft_shadow_filter_set_quality(sq); RenderingServer.positional_soft_shadow_filter_set_quality(sq); if world: world.apply_quality(q)
+	Sfx.apply()
 
 func _server() -> void:
 	Net.dedicated = true; G.no_save = true; G.s.name = "Sunucu"; var port := int(args.get("port", OS.get_environment("PORT") if OS.get_environment("PORT") != "" else str(Net.PORT))); print("ANKA PROTOKOLU sunucusu basliyor, port ", port)
@@ -74,7 +76,7 @@ func open_chest(i: int, n: Node3D) -> void:
 var _mined := {}
 func mine(i: int) -> void:
 	var a: Array = world.pts.ores[i]; if Time.get_ticks_msec() < int(_mined.get(i, 0)): note("Damar dinleniyor"); return
-	_mined[i] = Time.get_ticks_msec() + 9000; hero.yaw = atan2(a[1] - hero.global_position.x, a[3] - hero.global_position.z); hero._begin("mine", "mining", 1.3, 1.6); Sfx.at("mine", hero.global_position); var tw := create_tween(); tw.tween_interval(.9); tw.tween_callback(func(): G.add(DB.ORE[a[0]], 6); Fx.burst(Vector3(a[1], a[2] + 1, a[3]), DB.EL.kor.c, 20, 5, .12, .5, -9.0); stat("mine", 6))
+	_mined[i] = Time.get_ticks_msec() + 9000; hero.yaw = atan2(a[1] - hero.global_position.x, a[3] - hero.global_position.z); hero._begin("mine", 1.2); hero.vis.play("mining", .1, 1.7, true); Sfx.at("mine", hero.global_position); var tw := create_tween(); tw.tween_interval(.9); tw.tween_callback(func(): G.add(DB.ORE[a[0]], 6); Fx.burst(Vector3(a[1], a[2] + 1, a[3]), DB.EL.kor.c, 20, 5, .12, .5, -9.0); stat("mine", 6))
 
 # ---------------------------------------------------------------- vehicles
 func enter_vehicle(v: Vehicle) -> void:
@@ -155,9 +157,6 @@ func raid_end(win: bool) -> void:
 func slowmo(s: float, d: float, _solo := false) -> void:
 	if Net.online: return
 	Engine.time_scale = s; _slow = Time.get_ticks_msec() + int(d * 1000)
-func hitstop(d: float) -> void:
-	if Net.online or Engine.time_scale < .9: return
-	Engine.time_scale = .06; _slow = Time.get_ticks_msec() + int(d * 1000)
 func note(t: String) -> void: if ui: ui.note(t)
 func callout(t: String, el := "isima") -> void: if ui: ui.callout(t, el)
 func ult_show(id: String, n: String) -> void: if ui: ui.ult_show(id, n)
@@ -178,10 +177,24 @@ func region_of(p: Vector3) -> Array:
 	for r in REG: if Vector2(p.x - r[0], p.z - r[1]).length() < r[2]: return [r[3], "NOVA GALATA" if absf(p.x) < 400 and absf(p.z) < 400 else "GÜMÜŞ NAİPLİK" if p.x < -700 else "ÇORAK HAT" if p.x > 560 else "KUZEY ORMANI"]
 	return ["Nova Galata", "UFUK ŞEHRİ"] if absf(p.x) < 352 and absf(p.z) < 352 else ["Boğaz Köprüsü", "NOVA GALATA"] if p.x < -352 and absf(p.z - 48) < 40 else ["Çorak Hat", "SINIR BÖLGESİ"] if p.x > 460 else ["Kuzey Ormanı", "YABAN"] if p.z < -352 else ["Sahil", "NOVA GALATA"]
 
+var _pf := 0.0; var _pn := 0; var _low := 0; var _ok := 0; var _res := 1.0
+## Keeps the chosen frame rate by moving the 3D resolution between 55 % and 100 % of the setting.
+func _pace(dt: float) -> void:
+	if not G.set_.get("auto", true) or bot or args.has("q") or get_tree().paused or DisplayServer.get_name() == "headless": return
+	_pf += dt / maxf(Engine.time_scale, .01); _pn += 1
+	if _pf < 1.0: return
+	var fps := _pn / _pf; var goal := float(G.set_.fps) if int(G.set_.fps) > 0 else 60.0; goal = minf(goal, maxf(30.0, DisplayServer.screen_get_refresh_rate())); _pf = 0.0; _pn = 0
+	_low = _low + 1 if fps < goal * .86 else 0; _ok = _ok + 1 if fps > goal * .97 else 0; var r := _res
+	if _low >= 2: _low = 0; r = maxf(.55, _res - .1)
+	elif _ok >= 12: _ok = 0; r = minf(1.0, _res + .05)
+	if r != _res: _res = r; apply_scale()
+func apply_scale() -> void:
+	var v := get_viewport(); var s: float = clampf(G.set_.scale * _res, .4, 1.0); v.scaling_3d_scale = s; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if s < .99 and int(G.set_.q) >= 2 and RenderingServer.get_current_rendering_method() == "forward_plus" else Viewport.SCALING_3D_MODE_BILINEAR
 func _process(dt: float) -> void:
+	Enemy.slow_tick()
 	if _slow > 0 and Time.get_ticks_msec() > _slow: Engine.time_scale = 1.0; _slow = 0
 	if not ready_: return
-	_tc -= dt
+	_pace(dt); _tc -= dt
 	if _tc < 0.0: _tc = 1.0; _encounters()
 	_raid(dt)
 	if hero == null: return
@@ -218,4 +231,4 @@ func _ambience(p: Vector3) -> void:
 	elif p.x > 560: Sfx.music("corak")
 	elif p.z < -380: Sfx.music("orman")
 	else: Sfx.music("sehir_gece" if n > .5 else "sehir")
-func hero_state() -> Array: var v := hero.vis; return [focus_pos(), hero.vehicle.rotation.y if hero.vehicle else hero.rotation.y, G.model(hero.me.id), v._cur, v.anim.speed_scale, v.weapons.size() > 0 and v.weapons[0].visible, hero.vehicle.kind if hero.vehicle else "", hero.me.hp / hero.me.mhp, hero.st == "glide"]
+func hero_state() -> Array: var v := hero.vis; return [focus_pos(), hero.vehicle.rotation.y if hero.vehicle else hero.rotation.y, G.model(hero.me.id), v._cur, v._spd, v.weapons.size() > 0 and v.weapons[0].visible, hero.vehicle.kind if hero.vehicle else "", hero.me.hp / hero.me.mhp, hero.st == "glide"]

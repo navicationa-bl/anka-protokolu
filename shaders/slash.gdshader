@@ -1,6 +1,15 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
-uniform vec4 col : source_color; uniform float k = 0.0; uniform float dir = 1.0;
-float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-void fragment(){ float u = dir>0.0?UV.x:1.0-UV.x; float head = k*1.7; float t = head-u; float a = step(0.0,t)*smoothstep(.85,.0,t); float edge = pow(UV.y,3.0); float st = n(vec2(UV.y*22.0, u*3.0-k*2.0)); a *= mix(st*UV.y, 1.0, edge)*smoothstep(1.0,.96,UV.y)*(1.0-smoothstep(.65,1.0,k)); vec3 c = mix(col.rgb, vec3(1.0), edge*.75*smoothstep(.35,.0,t)); ALBEDO = c*3.2; ALPHA = clamp(a,0.0,1.0)*.85; }
+// Blade sweep. UV.x runs along the arc, UV.y from the inner to the cutting edge.
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform sampler2D sweep : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 deep : source_color; uniform vec3 tint : source_color; uniform vec3 core : source_color;
+uniform float k = 0.0; uniform float dir = 1.0; uniform float seed = 0.0; uniform float gain = 1.5; uniform float dens = 1.0;
+void fragment(){
+	float vv = clamp(UV.y,1e-4,1.0); float u = dir > 0.0 ? UV.x : 1.0-UV.x; float v = vv; float head = 1.0-pow(1.0-clamp(k/.42,0.0,1.0),2.2); float t = head*1.12-u;
+	float tail = smoothstep(1.05,.0,t+k*.35)*smoothstep(.0,.035,t); vec4 n = texture(sweep, vec2(u*.42-k*.55+seed, v*.62+seed)); vec4 q = texture(sweep, vec2(u*.9+k*.3, v*1.7+seed*2.0));
+	float tp = smoothstep(.0,.34,t)*smoothstep(.0,.16,1.0-u)*smoothstep(.0,.10,u); float cut = 1.0-tp; float crescent = smoothstep(cut*.98, cut*.98+.10+.25*tp, v); // tapers to a point at both ends
+	float body = tail*pow(v,1.25)*smoothstep(1.0,.985,v)*crescent; float er = pow(k,1.7)*1.05; float a = smoothstep(er*.75, er*.75+.24, body*(.38+.85*n.r))*(1.0-smoothstep(.78,1.0,k));
+	float edge = smoothstep(.86,.97,v)*smoothstep(1.0,.985,v)*tail*smoothstep(.0,.1,tp)*(1.0-smoothstep(.35,.8,k)); float st = pow(q.r,3.0)*body*(1.0-smoothstep(.3,.85,k)); float lead = smoothstep(.16,.0,t)*smoothstep(.0,.02,t)*v*crescent*(1.0-smoothstep(.3,.5,k));
+	vec3 c = mix(deep, tint, clamp(body*1.35+n.g*.25,0.0,1.0)); c = c*a*gain + core*(edge*2.6 + st*1.5 + lead*2.2);
+	ALBEDO = clamp(c*dens, vec3(0.0), vec3(9.0)); ALPHA = clamp(a*.62+edge*.5,0.0,1.0)*dens; PREMUL_ALPHA_FACTOR = 1.0;
+}

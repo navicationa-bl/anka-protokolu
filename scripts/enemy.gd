@@ -2,6 +2,17 @@ class_name Enemy extends CharacterBody3D
 ## Enemy with poise, element aura and telegraphed attacks. The host runs the AI, every peer evaluates hits on its own hero.
 var type := ""; var d := {}; var lv := 1; var nid := 0; var hp := 1.0; var mhp := 1.0; var poise := 1.0; var mpoise := 1.0; var el := "fiz"; var aura := ""; var aura_t := 0.0; var rad := .5; var react_cd := 0.0; var parry_t := 0.0
 var vis: Node3D; var st := "idle"; var t := 0.0; var dur := 0.0; var ev: Array = []; var home := Vector3.ZERO; var camp := ""; var cd := 1.5; var tgt: Node3D; var yaw := 0.0; var broken_t := 0.0; var fx_t := {"shred": 0.0, "freeze": 0.0, "dot": 0.0}; var dotv := 0.0; var dott := 0.0; var hitf := 0.0; var puppet := false; var npos := Vector3.ZERO; var nyaw := 0.0; var nspd := 0.0; var strafe := 1.0; var boss := false; var scale_k := 1.0; var raid := false; var phase := 0; var wander := 0.0; var warned := false; var flying := false; var fly_h := 0.0; var atk_i := 0; var hurt_by_me := false; var _hf := false; var tagn := 0; var think := 0.0
+static var tempo := 1.0; static var _till := 0
+var hs := 0.0; var kv := Vector3.ZERO; var shk := 0.0; var stg := 0.0; var armor := 0.0; var _tm := 1.0
+## Everyone but the hero slows down (perfect dodge, assist, finisher). Shared worlds keep running at full speed.
+static func slow(s: float, k := .12) -> void:
+	if Net.online: return
+	tempo = k; _till = Time.get_ticks_msec() + int(s * 1000.0); Fx.hold.slow = .85 if k > .01 else 0.0
+static func slow_tick() -> void: if _till > 0 and Time.get_ticks_msec() > _till: _till = 0; tempo = 1.0; Fx.hold.slow = 0.0
+## Reaction to a contact: short freeze, rattle and push along the blow.
+func shove(dir: Vector3, po: float, stop: float) -> void:
+	hs = maxf(hs, stop * (.5 if boss else 1.0)); shk = clampf(po * .004, .05, .16); if vis is CharVisual: vis.freeze(hs)
+	if not boss: kv = dir * (2.0 + minf(po, 40.0) * .16) * (1.0 if rad < .7 else .35)
 func alive() -> bool: return st != "dead" and is_inside_tree()
 func broken() -> bool: return broken_t > 0.0
 func mid() -> Vector3: return global_position + Vector3.UP * (1.1 * scale_k if d.vis != "beast" else rad * .9 + fly_h * .0) + Vector3.UP * (fly_h if flying else 0.0)
@@ -18,23 +29,44 @@ func setup(ty: String, level: int, id: int, pos: Vector3, yw := 0.0) -> Enemy:
 	if d.vis == "char" and ty != "naip_muhafizi" and ty != "gumus_maske": _aura_fx()
 	if d.vis == "char" and vis.anim.has_animation("idle_a"): vis.play("idle_a", 0.0)
 	return self
-func _aura_fx() -> void: # smoke rising from Echoes
+static var _claw: Mesh
+## Crooked energy blade, tapered to a point and wider in the middle.
+static func claw_mesh() -> Mesh:
+	if _claw: return _claw
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var N := 10; var R := []
+	for i in N + 1: var u := float(i) / N; var w := sin(pow(u, .6) * PI) * .055 + .004; var c := Vector3(0, u * .78, u * u * .20); R.append([c + Vector3(0, 0, w), c + Vector3(w * .28, 0, 0), c - Vector3(0, 0, w * .7), c - Vector3(w * .28, 0, 0)])
+	for i in N: for k in 4: var j := (k + 1) % 4; for v: Vector3 in [R[i][k], R[i + 1][k], R[i + 1][j], R[i][k], R[i + 1][j], R[i][j]]: st.add_vertex(v)
+	st.generate_normals(); _claw = st.commit(); return _claw
+func _aura_fx() -> void: # smoke, burning cracks and claws of the Echoes
+	if DisplayServer.get_name() == "headless": return
+	var P: Array = Fx.PAL[el]; var ov := ShaderMaterial.new(); ov.shader = load("res://shaders/veins.gdshader"); ov.set_shader_parameter("tint", P[1]); ov.set_shader_parameter("core", P[2]); ov.set_shader_parameter("scale", 7.0 if type == "yanki_dev" else 9.0)
+	for m in vis.meshes: m.material_overlay = ov
+	if type != "yanki_buyucu":
+		var cm := StandardMaterial3D.new(); cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; cm.albedo_color = Color(P[1].r * 1.5, P[1].g * 1.5, P[1].b * 1.5).lerp(Color(P[2].r * 1.5, P[2].g * 1.5, P[2].b * 1.5), .25)
+		for side in ["r", "l"]:
+			var ba := BoneAttachment3D.new(); vis.skel.add_child(ba); ba.bone_name = "hand_" + side; var g3 := CharVisual.grip(vis.skel, side)
+			for k in 3: var mi := MeshInstance3D.new(); mi.mesh = claw_mesh(); mi.material_override = cm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.transform = g3 * Transform3D(Basis(Vector3.RIGHT, (k - 1) * .20).scaled(Vector3.ONE * .72 * (1.0 - absf(k - 1) * .18) * (1.35 if type == "yanki_dev" else 1.0)), Vector3(0, .02, (k - 1) * .035)); ba.add_child(mi)
+			vis.weapons.append(ba)
 	if not Fx.ok(): return
 	var p := GPUParticles3D.new(); var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3(.35, .8, .3); m.gravity = Vector3(0, .8, 0); m.scale_min = .5; m.scale_max = 1.2; var g := Gradient.new(); g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, .5), Color(1, 1, 1, 0)]); g.offsets = PackedFloat32Array([0, .3, 1]); var gt := GradientTexture1D.new(); gt.gradient = g; m.color_ramp = gt
 	var q := QuadMesh.new(); q.size = Vector2(.6, .6); var c: Color = DB.EL[el].c; q.material = Fx.pmat(Color(c.r * .3 + .03, c.g * .3 + .03, c.b * .3 + .04, .5), false, "m"); p.process_material = m; p.draw_pass_1 = q; p.amount = 14; p.lifetime = 1.4; p.position.y = .9; p.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 5, 4)); add_child(p)
 
 # ---------------------------------------------------------------- brain
 func _physics_process(dt: float) -> void:
-	t += dt; react_cd -= dt; parry_t -= dt; aura_t -= dt; hitf = maxf(0.0, hitf - dt * 6.0)
+	if shk > 0.0: shk = maxf(0.0, shk - dt * .7); var a := shk if hs > 0.0 else 0.0; vis.position = Vector3(randf_range(-a, a), fly_h if flying else 0.0, randf_range(-a, a))
+	if hs > 0.0: hs -= dt; hitf = maxf(0.0, hitf - dt * 9.0); vis.fx("flash", hitf); _hf = true; if hs > 0.0: return
+	if _tm != tempo: _tm = tempo; if "tempo" in vis: vis.tempo = tempo
+	dt *= tempo; stg = maxf(0.0, stg - dt * .35); armor -= dt
+	t += dt; react_cd -= dt; parry_t -= dt; aura_t -= dt; hitf = maxf(0.0, hitf - dt * 9.0)
 	if aura_t < 0.0 and aura != "": aura = ""
 	if hitf > 0.0 or _hf: vis.fx("flash", hitf); _hf = hitf > 0.0
 	while ev.size() > 0 and t >= ev[0][0]: var e: Array = ev.pop_front(); e[1].call()
 	if st == "dead":
-		if t > 1.6: vis.fx("dissolve", clampf((t - 1.6) * .8, 0, 1))
-		if t > 3.0: queue_free()
+		if t > .7: vis.fx("dissolve", clampf((t - .7) * 1.1, 0, 1)); if randf() < dt * 16.0: Fx.ps("motes", Fx.PAL[el], global_position + Vector3(randf_range(-.6, .6), .3, randf_range(-.6, .6)), .7, Vector3.UP, 30.0, .4)
+		if t > 1.75: queue_free()
 		return
 	for k in fx_t: fx_t[k] = maxf(0.0, fx_t[k] - dt)
-	if (fx_t.freeze > 0.0 or broken_t > 0.0 and d.vis == "beast") and "anim" in vis: vis.anim.speed_scale = .02
+	if "tempo" in vis: vis.tempo = .02 if fx_t.freeze > 0.0 or broken_t > 0.0 and d.vis == "beast" else tempo
 	if broken_t > 0.0: broken_t -= dt; if broken_t <= 0.0: poise = mpoise; st = "chase"; t = 0; cd = .8; _loco(0.0)
 	if fx_t.dot > 0.0: dott -= dt; if dott < 0.0: dott = .5; if not puppet: apply(dotv * .5, 2.0); Fx.number(mid(), int(dotv * .5), DB.EL.filiz.c)
 	if puppet: _puppet(dt); return
@@ -55,7 +87,8 @@ func _physics_process(dt: float) -> void:
 		want = _lunge if t < _lt1 and t > _lt0 else Vector3.ZERO
 		if t >= dur: st = "chase"; t = 0; cd = randf_range(.5, 1.5) * (.65 if boss else 1.0) * (.75 if phase > 0 else 1.0); _loco(0.0)
 	elif st == "hurt" and t > dur: st = "chase"
-	velocity.x = lerpf(velocity.x, want.x, 1.0 - exp(-10.0 * dt)); velocity.z = lerpf(velocity.z, want.z, 1.0 - exp(-10.0 * dt)); move_and_slide()
+	velocity.x = lerpf(velocity.x, want.x, 1.0 - exp(-10.0 * dt)); velocity.z = lerpf(velocity.z, want.z, 1.0 - exp(-10.0 * dt)); kv = kv.lerp(Vector3.ZERO, 1.0 - exp(-10.0 * dt))
+	if tempo > .02: var ov := velocity; velocity = velocity * tempo + kv; move_and_slide(); velocity = Vector3(ov.x, ov.y if tempo < .9 else velocity.y, ov.z)
 	if global_position.y < (home.y - 12.0 if home.y > 2000.0 else -40.0): global_position = home + Vector3.UP * .5; velocity = Vector3.ZERO # knocked off a rift platform: climb back
 	if st in ["chase", "return", "idle"]: var v := Vector2(velocity.x, velocity.z).length(); if v > .4: yaw = atan2(velocity.x, velocity.z) if not (st == "chase" and near < d.range * 1.6 and tgt) else _to_yaw(tgt.global_position)
 	if st != "attack" or t < _lt0 * .8: rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-7.0 * dt))
@@ -66,7 +99,7 @@ func _loco(v: float) -> void:
 	match String(d.vis):
 		"char":
 			var z := type in ["yanki_dev"]
-			if v > 3.6: vis.play("run_stealth" if type == "yanki_avci" else "jog", .2, v / 4.6)
+			if v > 3.6: vis.play("run_anime" if type == "yanki_avci" else "jog", .15, v / (6.0 if type == "yanki_avci" else 4.4))
 			elif v > .4: vis.play("walk_large" if z else "zombie_walk" if type == "yanki_buyucu" else "walk", .2, clampf(v / 1.6, .6, 1.6))
 			else: vis.play("fighting_idle" if type == "yanki_avci" else "idle_sword" if type in ["naip_muhafizi", "gumus_maske"] else "levitate_idle" if type == "yanki_buyucu" else "zombie_idle", .25)
 		"beast":
@@ -107,6 +140,10 @@ func _chase(dt: float, near: float) -> Vector3:
 	return side * (1.6 if not boss else .8) + sep
 
 # ---------------------------------------------------------------- attacks (run on every peer)
+static var STR := _strikes()
+static func _strikes() -> Dictionary:
+	var o := {}; for k in DB.STRIKE: o[DB.STRIKE[k][0]] = DB.STRIKE[k]
+	o["dual_wield_cross_slash"] = ["dual_wield_cross_slash", .12, .50, .95]; o["sword_regular_a"] = ["sword_regular_a", .05, .245, .42]; o["sword_regular_c"] = ["sword_regular_c", .10, .655, 1.2]; o["kick_spin"] = ["kick_spin", .12, .55, 1.0]; return o
 func begin_attack(i: int, tp: Vector3) -> void:
 	if st == "dead": return
 	atk_i = i; var A: Array = d.atks[i]; var n: String = A[0]; var spd: float = A[1] * (1.12 if phase > 0 else 1.0); st = "attack"; t = 0; ev.clear(); yaw = _to_yaw(tp); _lt0 = 99.0; _lt1 = 0.0; var wind := .28 if not boss else .22; var dir := (tp - global_position) * Vector3(1, 0, 1); var dist := dir.length(); dir = dir.normalized(); var an := {"charge": "charge", "blink": "sword_regular_c", "dive": "glide", "rain": "flap"}.get(n, n) as String
@@ -114,7 +151,10 @@ func begin_attack(i: int, tp: Vector3) -> void:
 	var hit: float = A[2] / spd + wind; var full: float = vis.length(an) / spd
 	if full < hit + .3: full = hit + .55
 	if type in ["dragon", "kaiju"]: hit = full * .48
-	dur = minf(full + .1, hit + 1.1); ev.append([wind * .4, func(): vis.play(an, .12, spd * (.82 if d.vis == "char" else 1.0), true)])
+	dur = minf(full + .1, hit + 1.1); var sk: Array = STR.get(an, []) if d.vis == "char" else []
+	ev.append([wind * .4, func():
+		if sk.size(): vis.strike(sk, hit - wind * .4, maxf(hit + .55, dur) - wind * .4, .12)
+		else: vis.play(an, .12, spd, true)])
 	if n in ["blink"]: ev.append([.18, func(): _blink(tp, dir)]); hit = .72; dur = 1.3
 	if n in ["charge", "dive"]: _lt0 = .5; _lt1 = .5 + clampf((dist - rad) / 17.0, .25, 1.3); hit = _lt1; dur = hit + .6; _lunge = dir * 17.0; Fx.telegraph(global_position, yaw + PI, minf(dist + 3, 24), 26, .5)
 	elif A[4] < 13.0:
@@ -134,7 +174,7 @@ func begin_attack(i: int, tp: Vector3) -> void:
 	else: ev.append([hit, func(): _strike(A, 1.0)])
 	if n == "sword_regular_combo": ev.append([hit + .55, func(): _strike(A, .8)]); ev.append([hit + 1.1, func(): _strike(A, 1.2)]); dur = hit + 1.7
 	ev.sort_custom(func(a, b): return a[0] < b[0])
-func _flash() -> void: var p := mid() + global_basis.z * rad * .6 + Vector3.UP * .5; Fx.burst(p, Color(1, .85, .3), 1, 0.0, 1.6, .28, 0.0); Fx.light(p, Color(1, .8, .3), 3.0, 5.0, .25); Sfx.at("flash", p, -8.0)
+func _flash() -> void: var p := mid() + global_basis.z * rad * .6 + Vector3.UP * .5; Fx.ps("star", Fx.PAL.isima, p, 4.0); Fx.ps("ringb", Fx.PAL.isima, p, 1.4); Fx.light(p, Color(1, .7, .2), 5.0, 6.0, .25); Sfx.at("flash", p, -8.0)
 func _blink(tp: Vector3, dir: Vector3) -> void: Fx.burst(mid(), DB.EL[el].c, 30, 3.0, .2, .5, 0); if not puppet: global_position = tp + dir * 1.8; reset_physics_interpolation(); yaw = _to_yaw(tp); rotation.y = yaw; Fx.burst(mid(), DB.EL[el].c, 30, 3.0, .2, .5, 0); Sfx.at("blink", global_position)
 func dmg() -> float: return d.atk * (1.0 + .10 * (lv - 1)) * (1.15 if phase > 0 else 1.0)
 func _strike(A: Array, k: float) -> void:
@@ -164,7 +204,7 @@ func set_aura(e: String) -> void: aura = e; aura_t = 9.0
 func take(a: float, e: String, po: float, cr: bool, _from: Vector3) -> void:
 	if not alive(): return
 	if fx_t.shred > 0.0: a *= 1.3
-	hurt_by_me = true; hitf = 1.0; Fx.number(mid() + Vector3.UP * minf(rad, 1.6) * .5, int(a), DB.EL[e].c.lightened(.35) if e != "fiz" else Color(1, 1, 1), cr); Game.inst.combo_hit(self, a)
+	hurt_by_me = true; hitf = 1.0; vis.fx("fx_color", Color(1, .97, .92)); Fx.number(mid() + Vector3.UP * minf(rad, 1.6) * .5, int(a), DB.EL[e].c.lightened(.35) if e != "fiz" else Color(1, 1, 1), cr); Game.inst.combo_hit(self, a)
 	if puppet: Net.hit(nid, a, po); return
 	apply(a, po)
 func apply(a: float, po: float) -> void:
@@ -174,22 +214,23 @@ func apply(a: float, po: float) -> void:
 	if broken_t <= 0.0: poise -= po; if poise <= 0.0: Net.enemy_state(self, "break")
 	if boss and phase == 0 and hp < mhp * .5 and hp > 0: Net.enemy_state(self, "rage")
 	if hp <= 0.0: hp = 0.0; Net.enemy_state(self, "die")
-	elif po >= 20 and not boss and st in ["chase", "hurt"] and d.vis == "char" and type != "yanki_dev": st = "hurt"; t = 0; dur = .35; vis.play("hit_chest", .05, 1.0, true)
+	elif not boss and d.vis == "char" and type != "yanki_dev" and armor <= 0.0 and broken_t <= 0.0 and fx_t.freeze <= 0.0 and (st in ["chase", "hurt"] or st == "attack" and po >= 14.0):
+		st = "hurt"; t = 0; ev.clear(); dur = .40; stg += .30; vis.play("hit_knockback" if po >= 16.0 else ["hit_chest", "hit_head"][randi() % 2], .04, 1.45, true)
+		if stg > 2.4: stg = 0.0; armor = 2.2
 func on_state(s: String) -> void: # break / rage / die on every peer
 	match s:
 		"break":
-			broken_t = 5.0 if boss else 4.0; poise = 0.0; st = "broken"; ev.clear(); t = 0; Fx.element_burst(mid(), "fiz", 4.0 + rad); Fx.number(mid() + Vector3.UP, 0, UiKit.GOLD, true, "KIRILDI"); Sfx.at("break", global_position, 2.0); Game.inst.slowmo(.25, .3)
+			broken_t = 5.0 if boss else 4.0; poise = 0.0; st = "broken"; ev.clear(); t = 0; Fx.element_burst(mid(), "fiz", 4.0 + rad); Fx.number(mid() + Vector3.UP, 0, UiKit.GOLD, true, "KIRILDI"); Sfx.at("break", global_position, 2.0); Game.inst.slowmo(.3, .16); shk = .2; Fx.pulse("split", .8); Fx.pulse("flash", .25)
 			if d.vis == "char": vis.play("dizzy" if type != "yanki_dev" else "tired_kneeling", .1)
 		"rage": phase = 1; Fx.element_burst(mid(), el, 10.0); Sfx.at("roar", global_position); cd = .5; Game.inst.callout(d.n + " öfkelendi", el)
 		"die":
 			if st == "dead": return
 			st = "dead"; t = 0; hp = 0; ev.clear(); collision_layer = 0; remove_from_group("enemy"); Fx.element_burst(mid(), el, 4.0 + rad * 2.0); Sfx.at("die", global_position)
-			if d.vis == "char": vis.play(["death_b", "death_c", "death_d"].pick_random(), .1)
+			if d.vis == "char": vis.play(["death_b", "death_c", "death_d"].pick_random(), .08, 1.45)
 			elif d.vis == "beast": vis.play("death", .2, 1.4)
 			else: vis.dead = true; vis.at = 0.0
-			if "anim" in vis: vis.anim.speed_scale = 1.3
 			Game.inst.on_kill(self)
-func interrupt() -> void: if st == "attack" and not boss: ev.clear(); st = "hurt"; t = 0; dur = 1.0; if d.vis == "char": vis.play("hit_knockback", .05, .8, true)
+func interrupt() -> void: if st == "attack" and not boss: ev.clear(); st = "hurt"; t = 0; dur = 1.0; if d.vis == "char": vis.play("hit_knockback", .04, 1.2, true)
 func effect(k: String, s: float, v := 0.0) -> void:
 	if puppet: Net.effect(nid, k, s, v)
 	if k == "freeze" and boss: s *= .35

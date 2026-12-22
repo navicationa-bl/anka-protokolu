@@ -8,6 +8,7 @@ func _ready() -> void:
 	var m := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = .13; s.height = .26; s.radial_segments = 10; s.rings = 5; m.mesh = s; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(col.r * 3 + .6, col.g * 3 + .6, col.b * 3 + .6); m.material_override = mt; m.scale = Vector3(1, 1, 2.6); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 	var h := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.1, 1.1); q.material = Fx.pmat(col, true, "s", 1.6); h.mesh = q; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(h); if v.length() > .1 and absf(v.normalized().y) < .99: m.look_at_from_position(Vector3.ZERO, v)
 func _physics_process(dt: float) -> void:
+	if not friendly: dt *= Enemy.tempo
 	life -= dt; var a := global_position; var b := a + v * dt; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
 	if friendly:
 		for e in get_tree().get_nodes_in_group("enemy"): if e.alive() and Geometry3D.get_closest_point_to_segment(e.mid(), a, b).distance_to(e.mid()) < e.rad + .4: if not e.puppet: e.apply(dm, 6.0); e.hitf = 1.0; _pop(b); return
@@ -15,4 +16,4 @@ func _physics_process(dt: float) -> void:
 		for h in Game.inst.local_targets(): var c: Vector3 = h.global_position + Vector3.UP; if Geometry3D.get_closest_point_to_segment(c, a, b).distance_to(c) < .75: h.hurt(dm, a, 4.0, false, src if is_instance_valid(src) else null); _pop(b); return
 	global_position = b
 	if r or life < 0.0: _pop(r.position if r else b)
-func _pop(p: Vector3) -> void: Fx.burst(p, col, 12, 4.0, .14, .3); Sfx.at("pop", p, -10.0); queue_free()
+func _pop(p: Vector3) -> void: Fx.ps("star", Fx.pal(col), p, 1.7); Fx.ps("sparks", Fx.pal(col), p, .8); Sfx.at("pop", p, -10.0); queue_free()

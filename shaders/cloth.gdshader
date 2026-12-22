@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+global uniform vec3 rim_col;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, hint_default_white;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -27,11 +28,13 @@ void fragment(){
 	NORMAL_MAP=nm; NORMAL_MAP_DEPTH=1.0;
 	float dr=texture(detail_rough,UV*detail_scale).r;
 	ALBEDO=clamp(a*mix(1.0,0.75+dr*0.5,detail_strength),0.0,1.0);
+	ALBEDO=ALBEDO/(1.0+max(0.0,max(ALBEDO.r,max(ALBEDO.g,ALBEDO.b))-.62)*.9); // white cloth keeps its folds
 	ROUGHNESS=clamp(rough+(dr-0.5)*0.25*detail_strength,0.05,1.0);
 	METALLIC=metal; SPECULAR=0.4;
-	if(!FRONT_FACING) NORMAL=-NORMAL;
+	if(dot(NORMAL,VIEW)<0.0) NORMAL=-NORMAL;
+	vec3 upv=normalize((VIEW_MATRIX*vec4(0.0,1.0,0.0,0.0)).xyz); float nv=clamp(1.0-dot(NORMAL,VIEW),0.0,1.0); float rm=nv*nv*nv*smoothstep(-.55,.75,dot(NORMAL,upv)+NORMAL.x*.35);
 	float f=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),4.0);
 	ALBEDO+=f*0.05*(1.0-metal);
-	EMISSION=fx_color*flash*(0.25+f*1.6)+glow*f*2.0;
+	EMISSION=fx_color*flash*(0.03+f*1.5)+glow*f*2.0+rim_col*rm*(ALBEDO*.9+.05);
 	if(dissolve>0.0){ float q=n(UV*90.0)*0.6+n(UV*25.0)*0.4; if(q<dissolve) discard; EMISSION+=fx_color*4.0*smoothstep(0.08,0.0,q-dissolve); }
 }
