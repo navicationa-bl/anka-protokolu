@@ -65,6 +65,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md || true
+          gh release edit "$TAG" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md
           cd export
           if [ -n "${{ matrix.zip }}" ]; then F=${{ matrix.zip }}; (cd $(dirname ${{ matrix.out }}) && zip -q -r ../$F .); else F=AnkaProtokolu-Android.apk; mv ${{ matrix.out }} $F; fi
           ls -la $F; gh release upload "$TAG" $F --clobber
