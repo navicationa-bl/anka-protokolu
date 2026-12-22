@@ -22,7 +22,6 @@ Kaynak: [MakeHuman topluluk varlık paketleri](https://static.makehumancommunity
 | culturalibre_hair_13 | culturalibre |
 | culturalibre_sneakers | culturalibre |
 | elvs_50s_updo | Elvaerwyn |
-| elvs_ashley_may_hair | Elvaerwyn |
 | elvs_braid_bun | Elvaerwyn |
 | elvs_disco_pants_skinny | Elvaerwyn |
 | elvs_emt_uniform_jacket_male | Elvaerwyn |
@@ -34,6 +33,7 @@ Kaynak: [MakeHuman topluluk varlık paketleri](https://static.makehumancommunity
 | elvs_male_coveralls_1 | Elvaerwyn |
 | elvs_male_tankshirt1 | Elvaerwyn |
 | elvs_racing_fire_suit_female1 | Elvaerwyn |
+| elvs_short_side_do | Elvaerwyn |
 | elvs_that_80s_babe_hair | Elvaerwyn |
 | elvs_witchy_lil_bob | Elvaerwyn |
 | mindfront_f_dress_09 | Mindfront |

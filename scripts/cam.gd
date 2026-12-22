@@ -12,7 +12,7 @@ func _studio(p: Vector3) -> void:
 		for l: OmniLight3D in [_key, _back]: l.light_cull_mask = 2; l.shadow_enabled = false; l.top_level = true; l.omni_range = 9.0; l.omni_attenuation = .8; l.light_specular = .6; add_child(l)
 	var b := global_basis; var f := (b.z * Vector3(1, 0, 1)).normalized(); var r := (b.x * Vector3(1, 0, 1)).normalized(); var n: float = World.inst.night
 	_key.global_position = p + f * 2.6 - r * 2.2 + Vector3.UP * 1.3; _back.global_position = p - f * 2.6 + r * 1.9 + Vector3.UP * 1.6
-	_key.light_color = Color(1, .93, .84).lerp(Color(1, .80, .66), n); _key.light_energy = lerpf(.16, .60, n); _back.light_color = Color(1, .86, .70).lerp(Color(.62, .62, 1.0), n); _back.light_energy = lerpf(.75, 2.2, n)
+	_key.light_color = Color(1, .93, .84).lerp(Color(1, .80, .66), n); _key.light_energy = lerpf(.14, .26, n); _back.light_color = Color(1, .86, .70).lerp(Color(.62, .62, 1.0), n); _back.light_energy = lerpf(.75, 1.7, n)
 func shake(a: float) -> void: if G.set_.shake: _shake = minf(1.2, _shake + a)
 var _pn := Vector3.ZERO; var _pv := Vector3.ZERO; var _fv := 0.0; var _wide := 0.0
 ## Springy shove of the whole frame in a world direction; reads as impact, unlike random shake.

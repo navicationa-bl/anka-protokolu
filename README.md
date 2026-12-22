@@ -2,7 +2,7 @@
 
 Bilgisayar ve Android için açık dünya aksiyon RPG. Tek başına ya da 16 kişiye kadar çevrimiçi oynanır. Tarayıcıda çalışmaz: indirip açtığın gerçek bir oyundur.
 
-![Sekiz kahraman, yağmurda Nova Galata](docs/img/kapak.jpg)
+![Sekiz kahraman, gece Nova Galata](docs/img/kapak.jpg)
 
 ## İndir
 
@@ -16,12 +16,13 @@ Bilgisayar ve Android için açık dünya aksiyon RPG. Tek başına ya da 16 ki�
 
 Windows "bilinmeyen yayıncı" uyarısı gösterirse **Ek bilgi → Yine de çalıştır** seçeneğini kullan.
 
-**Öneri:** PC'de Vulkan destekli ve en az 4 GB bellekli bir ekran kartı, 8 GB RAM. Android'de Vulkan destekli, 6 GB RAM'li bir telefon. Oyun kasarsa **Ayarlar → Grafik kalitesi** ve **Çözünürlük ölçeği** değerlerini düşür.
+**Öneri:** PC'de Vulkan destekli ve en az 4 GB bellekli bir ekran kartı, 8 GB RAM. Android'de Vulkan destekli, 6 GB RAM'li bir telefon. Oyun kaliteyi ilk açılışta cihaza göre seçer ve kare hızı düşerse çözünürlüğü kendisi ayarlar. Yine de kasarsa **Ayarlar → Grafik kalitesi** değerini düşür.
 
 ## Oyunda ne var
 
 | | |
 |---|---|
+| ![Deniz'in yeteneği: Hatıra Kesiği](docs/img/dovus.jpg) | ![Deniz'in ultisi: Anka, Yeniden Doğuş](docs/img/ulti.jpg) |
 | ![Şehirde sürüş](docs/img/surus.jpg) | ![Anka kanatlarıyla süzülme](docs/img/ucus.jpg) |
 | ![Derin Yankı patronu](docs/img/patron.jpg) | ![Fabrika kurma](docs/img/fabrika.jpg) |
 | ![Gümüş Saray](docs/img/saray.jpg) | ![Öte](docs/img/ote.jpg) |
@@ -31,7 +32,7 @@ Telefonda, en düşük grafik ayarında:
 ![Telefon arayüzü](docs/img/telefon.jpg)
 
 - **Dünya:** 700'den fazla binasıyla Nova Galata, çöldeki Çorak Hat, Gümüş Saray adası ve göğünde tutulma yanan Öte. Trafik, yayalar, gece gündüz döngüsü ve yağmur var. Otomobil, minibüs ve otobüs kullanabilir, Anka kanatlarıyla süzülebilirsin.
-- **Dövüş:** Sekiz kahramandan dördüyle ekip kurar, dövüşün ortasında aralarında geçiş yaparsın. Son anda kaçınırsan zaman yavaşlar. Düşmanın dengesini kırarsan savunmasız kalır. Halkada komşu iki element altı farklı zincirleme tepki verir.
+- **Dövüş:** Sekiz kahramandan dördüyle ekip kurar, dövüşün ortasında aralarında geçiş yaparsın. Vuruşlar, yetenekler ve kaçış birbirini keser, havada da kombo yapılır. Son anda kaçınırsan zaman yavaşlar. Düşmanın dengesini kırarsan savunmasız kalır. Halkada komşu iki element altı farklı zincirleme tepki verir.
 - **Fabrika:** Maden, konveyör, izabe fırını, pres, rafineri ve montaj hücrelerini elektrikle besleyip üretim hattı kurarsın. Direkler arasında teleferikle gezer, üssünü taretlerle baskınlara karşı savunursun.
 - **Hikâye:** Beş bölümde 15 ana görev ve beş yan görev. Ayrıca saklı sandıklar ve anka tüyleri, sokak yarışı, kuryelik, dünya patronları ve kat kat zorlaşan Öte koşusu.
 - **Çağrı sistemi:** Kahramanlar yalnızca oyun içinde kazanılan parayla açılır. Gerçek parayla satılan hiçbir şey yoktur.
