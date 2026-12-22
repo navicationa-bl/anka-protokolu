@@ -316,7 +316,7 @@ func update_sky(force := false) -> void:
 	var k := 0
 	while k < KEYS.size() - 2 and hour >= KEYS[k + 1][0]: k += 1
 	var A: Array = KEYS[k]; var B: Array = KEYS[k + 1]; var t := clampf((hour - A[0]) / (B[0] - A[0]), 0, 1); t = smoothstep(0.0, 1.0, t)
-	var fog: Color = A[5].lerp(B[5], t); var en := lerpf(A[4], B[4], t); night = lerpf(A[7], B[7], t); var dens := lerpf(A[6], B[6], t) * .72
+	var fog: Color = A[5].lerp(B[5], t); var en := lerpf(A[4], B[4], t); night = lerpf(A[7], B[7], t); var dens := lerpf(A[6], B[6], t) * .55
 	var a_tex: Texture2D = _skies[A[1]]; var b_tex: Texture2D = _skies[B[1]]; var ea: float = A[2]; var eb: float = B[2]
 	if rain > .01: # overcast slides over the clear sky
 		var re := lerpf(.75, .07, night); b_tex = _skies["rain"]; a_tex = _skies[A[1] if t < .5 else B[1]]; ea = lerpf(ea, B[2], t); eb = re; t = rain; en *= 1.0 - rain * .82; fog = fog.lerp(Color(.42, .46, .5) * lerpf(1.0, .09, night), rain); dens = lerpf(dens, .0034, rain)
@@ -324,7 +324,7 @@ func update_sky(force := false) -> void:
 	sky_mat.set_shader_parameter("a", a_tex); sky_mat.set_shader_parameter("b", b_tex); sky_mat.set_shader_parameter("mixv", t); sky_mat.set_shader_parameter("ea", ea); sky_mat.set_shader_parameter("eb", eb); sky_mat.set_shader_parameter("horizon", fog); sky_mat.set_shader_parameter("hz", .55); sky_mat.set_shader_parameter("ote", 1.0 if ote_env else 0.0)
 	env.fog_light_color = fog; env.fog_density = dens; env.fog_sun_scatter = .12 * (1.0 - rain); env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = lerpf(1.0, 1.9, night); env.tonemap_exposure = lerpf(.74, .92, night); sky_mat.set_shader_parameter("nt", 0.0 if ote_env else night * (1.0 - rain * .5))
 	var golden := smoothstep(1.0, .55, A[3].lerp(B[3], clampf((hour - A[0]) / (B[0] - A[0]), 0, 1)).b) * (1.0 - night) * (1.0 - rain)
-	if env.volumetric_fog_enabled: env.volumetric_fog_density = lerpf(.0010, .014, clampf(rain * .6 + night * .30 + golden * .22, 0, 1)); env.volumetric_fog_albedo = Color(.8, .85, .9)
+	if env.volumetric_fog_enabled: env.volumetric_fog_density = lerpf(.0010, .014, clampf(rain * .6 + night * .30 + golden * .09, 0, 1)); env.volumetric_fog_albedo = Color(.8, .85, .9)
 	var sc: Color = A[3].lerp(B[3], clampf((hour - A[0]) / (B[0] - A[0]), 0, 1)); sun.light_color = sc; sun.light_energy = en
 	var day := clampf((hour - 5.8) / 13.4, 0.0, 1.0); var el := sin(day * PI) * 58.0 + 6.0; var az := lerpf(-105.0, 75.0, day)
 	if hour < 5.8 or hour > 19.2: el = 42.0; az = 40.0

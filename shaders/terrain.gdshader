@@ -27,12 +27,12 @@ void fragment(){
 	float forest = smoothstep(.42,.62,n1+(n2-.5)*.4); float road = clamp(s.a,0.0,1.0);
 	float g = s.r*k; float red = s.b*k; float sand = s.g*k; float rd = road*k; float tot = g+red+sand+rd; if (tot > 1.0) { g/=tot; red/=tot; sand/=tot; rd/=tot; tot=1.0; }
 	vec3 ga = vec3(0.0); lay(0.0, uv, far, ga, n, r, g*(1.0-forest)); a += ga*mix(vec3(.80,.94,.62), vec3(.46,.72,.36), smoothstep(-800.0, -850.0, wp.x)); lay(1.0, uv, far, a, n, r, g*forest); lay(2.0, uv, far, a, n, r, sand);
-	float crack = smoothstep(.55,.75,n1); lay(3.0, uv, far, a, n, r, red*(1.0-crack)); lay(6.0, uv, far, a, n, r, red*crack); vec3 ra = vec3(0.0); lay(5.0, uv*.8, far, ra, n, r, rd); float rl = dot(ra, vec3(.35,.5,.15)); a += mix(vec3(rl)*vec3(1.75,1.55,1.32), ra, smoothstep(700.0, 420.0, wp.x)*.45);
+	float crack = smoothstep(.45,.85,n1); lay(3.0, uv, far, a, n, r, red*(1.0-crack)); vec3 ca = vec3(0.0); lay(6.0, uv, far, ca, n, r, red*crack); a += ca*vec3(.62,.40,.29); vec3 ra = vec3(0.0); lay(5.0, uv*.8, far, ra, n, r, rd); float rl = dot(ra, vec3(.35,.5,.15)); a += mix(vec3(rl)*vec3(1.75,1.55,1.32), ra, smoothstep(700.0, 420.0, wp.x)*.45);
 	float rr = max(rock, 1.0 - tot);
 	if (rr > .02) { vec3 bw = pow(abs(N), vec3(4.0)); bw /= bw.x+bw.y+bw.z; vec2 ux = wp.zy/8.0, uz = wp.xy/8.0; vec3 c = (texture(alb, vec3(ux,4.0)).rgb*bw.x + texture(alb, vec3(uz,4.0)).rgb*bw.z + texture(alb, vec3(wp.xz/8.0,4.0)).rgb*bw.y); vec2 uw = abs(N.x)>abs(N.z)?wp.zy:wp.xy; float f2 = smoothstep(50.0, 320.0, dist); c = mix(c, texture(alb, vec3(uw*.03,4.0)).rgb, .4);
 		vec2 ur = vec2(uw.x*.8+uw.y*.6, uw.y*.8-uw.x*.6); vec3 cf = mix(texture(alb, vec3(ur*.011,4.0)).rgb, texture(alb, vec3(uw*vec2(.0043,.0061)+.37,4.0)).rgb, .5); c = mix(c, cf, f2*.88);
 		float redz = smoothstep(480.0, 640.0, wp.x); c = mix(c, c*vec3(1.25,.72,.52), redz*.85); c *= .85+.3*sin(wp.y*.9+n2*4.0)*redz*.5; a += c*rr; vec3 nr = texture(nrm, vec3(abs(N.x)>abs(N.z)?ux:uz,4.0)).xyz*2.0-1.0; nr.xy *= 1.0-f2*.85; n += nr*rr; r += texture(orm, vec3(ux,4.0)).g*rr; }
-	a *= .78 + .44*n1; float up = N.y; float snow = smoothstep(190.0, 235.0, wp.y + n2*30.0)*smoothstep(.55,.75,up); a = mix(a, vec3(.82,.86,.9), snow);
+	a *= .78 + .44*n1; float up = N.y; float snow = smoothstep(190.0, 235.0, wp.y + n2*30.0)*smoothstep(.55,.75,up)*(1.0-smoothstep(420.0,560.0,wp.x)); a = mix(a, vec3(.82,.86,.9), snow);
 	float shore = 1.0 - smoothstep(.3, 1.6, wp.y); a *= 1.0 - .45*shore; float wet = clamp(wetness*up + shore, 0.0, 1.0); a *= 1.0 - wet*.28;
 	ALBEDO = a; ROUGHNESS = mix(clamp(r,.3,1.0), .28, wet*.7); SPECULAR = .35;
 	n = normalize(n+vec3(0,0,.001)); vec3 T = normalize(vec3(N.y,-N.x,0.0)); vec3 Bt = normalize(cross(T,N)); NORMAL = normalize((VIEW_MATRIX*vec4(normalize(T*n.x + Bt*(-n.y) + N*max(n.z,.2)),0.0)).xyz);

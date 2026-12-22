@@ -81,11 +81,11 @@ func mine(i: int) -> void:
 # ---------------------------------------------------------------- vehicles
 func enter_vehicle(v: Vehicle) -> void:
 	if hero.st != "move": return
-	hero.st = "drive"; hero.vehicle = v; hero.collision_layer = 0; hero.collision_mask = 0; hero.vis.show_weapon(false); hero.vis.visible = v.kind == "car"; hero.vis.play("driving", .1); v.enter(); cam.vehicle = true; cam.focus = v; cam.dist = 7.2 if v.kind in ["car", "van"] else 12.0; cam.off = Vector3(0, 1.5 if v.kind == "car" else 3.0, 0); cam.yaw = v.rotation.y + PI; note("%s · Gaz/Fren %s · Nitro %s · El freni %s · İn %s" % [Vehicle.V[v.kind].n, "W/S", "Shift", "Boşluk", "F"] if not Inp.touch else Vehicle.V[v.kind].n); stat("drive", 1)
+	hero.st = "drive"; hero.vehicle = v; hero.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; hero.collision_layer = 0; hero.collision_mask = 0; hero.vis.show_weapon(false); hero.vis.visible = v.kind == "car"; hero.vis.play("driving", .1); v.enter(); cam.vehicle = true; cam.focus = v; cam.dist = 7.2 if v.kind in ["car", "van"] else 12.0; cam.off = Vector3(0, 1.5 if v.kind == "car" else 3.0, 0); cam.yaw = v.rotation.y + PI; note("%s · Gaz/Fren %s · Nitro %s · El freni %s · İn %s" % [Vehicle.V[v.kind].n, "W/S", "Shift", "Boşluk", "F"] if not Inp.touch else Vehicle.V[v.kind].n); stat("drive", 1)
 func exit_vehicle(_force := false) -> void:
 	var v: Vehicle = hero.vehicle; if v == null: return
-	v.leave(); hero.vehicle = null; hero.st = "move"; hero.collision_layer = 2; hero.collision_mask = 1 | 8; hero.vis.visible = true; hero.vis.position = Vector3.ZERO; var s = v.global_basis.x * (Vehicle.V[v.kind].size.x * .5 + .7); var p = v.global_position + s; var q := PhysicsRayQueryParameters3D.create(v.global_position + Vector3.UP, p + Vector3.UP + s * .3, 1); if get_world_3d().direct_space_state.intersect_ray(q): p = v.global_position - s
-	hero.global_position = p + Vector3.UP * .3; hero.velocity = Vector3.ZERO; hero.reset_physics_interpolation(); cam.vehicle = false; cam.focus = hero; cam.dist = 4.4; cam.off = Vector3(0, 1.55, 0)
+	v.leave(); hero.vehicle = null; hero.st = "move"; hero.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT; hero.collision_layer = 2; hero.collision_mask = 1 | 8; hero.vis.visible = true; hero.vis.position = Vector3.ZERO; var s = v.global_basis.x * (Vehicle.V[v.kind].size.x * .5 + .7); var p = v.global_position + s; var q := PhysicsRayQueryParameters3D.create(v.global_position + Vector3.UP, p + Vector3.UP + s * .3, 1); if get_world_3d().direct_space_state.intersect_ray(q): p = v.global_position - s
+	hero.global_position = p + Vector3.UP * .3; hero.velocity = Vector3.ZERO; hero.reset_physics_interpolation(); cam.vehicle = false; cam.focus = hero; cam.dist = 3.9; cam.off = Vector3(0, 1.55, 0)
 func focus_pos() -> Vector3: return hero.vehicle.global_position if hero.vehicle else hero.global_position
 
 # ---------------------------------------------------------------- enemies
@@ -199,7 +199,7 @@ func _process(dt: float) -> void:
 	_raid(dt)
 	if hero == null: return
 	var p := focus_pos(); combo_t -= dt; if combo_t < 0.0 and combo > 0: combo = 0; ui.combo(0)
-	if hero.vehicle: hero.global_transform = hero.vehicle.global_transform; hero.vis.position = hero.vehicle.seat(); if (Inp.just("interact")) and absf(hero.vehicle.sp) < 14: exit_vehicle(); return
+	if hero.vehicle: hero.global_transform = hero.vehicle.get_global_transform_interpolated(); hero.vis.position = hero.vehicle.seat(); hero.vis.rotation = Vector3.ZERO; if (Inp.just("interact")) and absf(hero.vehicle.sp) < 14: exit_vehicle(); return
 	for b in beacons: if b.spin: b.spin.rotation.y += dt * 1.4
 	for f in feathers: if f[2].visible: f[2].rotation.y += dt * 1.6; if f[1].distance_to(p + Vector3.UP) < 2.7: f[2].visible = false; G.s.feathers.append(f[0]); G.add("anka_isigi", 15, false); Sfx.play("feather"); Fx.burst(f[1], Color(1, .6, .2), 40, 4, .16, .8, 1.0); note("Anka tüyü  %d / %d" % [G.s.feathers.size(), world.pts.feathers.size()]); stat("feather", 1); if G.s.feathers.size() % 10 == 0: G.add("anka_tuyu", 1); G.add("anka_isigi", 160)
 	_ti -= dt

@@ -36,7 +36,7 @@ func _run() -> void:
 				for w in W:
 					var v := CharVisual.new(); g.add_child(v); v.setup(w[0]); v.global_position = c + B * Vector3(w[1], 0, w[2]); v.rotation.y = yw + w[5]; if w[4] != "": v.equip(w[4]); v.show_weapon(true)
 					v.play(w[3] if v.anim.has_animation(w[3]) else "idle_a", 0.0); v.anim.advance(.4); v.morph("smile", .25)
-				for q in [[Vector3(2.6, 2.6, 4.2), Color(1, .86, .7), 2.6], [Vector3(-3.4, 2.2, 3.4), Color(.6, .75, 1), 1.3], [Vector3(0, 3.0, -3.8), Color(1, .55, .8), 3.2]]: var ol := OmniLight3D.new(); g.add_child(ol); ol.global_position = c + B * q[0]; ol.light_color = q[1]; ol.light_energy = q[2] * float(g.args.get("li", "1")); ol.omni_range = 9.0
+				for q in [[Vector3(2.6, 2.6, 4.2), Color(1, .86, .7), .55], [Vector3(-3.4, 2.2, 3.4), Color(.6, .75, 1), .35], [Vector3(0, 3.0, -3.8), Color(1, .55, .8), .8]]: var ol := OmniLight3D.new(); g.add_child(ol); ol.global_position = c + B * q[0]; ol.light_color = q[1]; ol.light_energy = q[2] * float(g.args.get("li", "1")); ol.omni_range = 9.0
 				g.hero.cam.set_cine(c + B * Vector3(float(g.args.get("cx", ".0")), float(g.args.get("cy", ".75")), float(g.args.get("cz", "7.2"))), c + B * Vector3(float(g.args.get("lx", "0")), float(g.args.get("ly", "1.75")), 0), float(g.args.get("cf", "36")), false); await fr(int(g.args.get("n", "8"))); print("INFO key ready ", Time.get_ticks_msec()); await cap(n + g.args.get("tag", "")); g.ui.visible = true; g.hero.visible = true; g.hero.cam.end_cine(); for x in g.get_children(): if x is CharVisual: x.queue_free()
 			"vista":
 				var i := 0
