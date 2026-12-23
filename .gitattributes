@@ -8,3 +8,5 @@
 *.webp binary
 *.ttf binary
 *.ico binary
+*.res binary
+*.dat binary

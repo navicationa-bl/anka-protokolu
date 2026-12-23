@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Dosyaların ekleneceği sürüm etiketi (ör. v1.0.0)"
+        description: "Dosyaların ekleneceği sürüm etiketi (ör. v2.0.0)"
         required: true
 permissions:
   contents: write
@@ -15,21 +15,12 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { preset: Windows, out: windows/AnkaProtokolu.exe, zip: AnkaProtokolu-Windows.zip }
-          - { preset: Linux, out: linux/AnkaProtokolu.x86_64, zip: AnkaProtokolu-Linux.zip }
-          - { preset: Android, out: android/AnkaProtokolu.apk, zip: "" }
-          - { preset: Sunucu, out: server/anka-sunucu.x86_64, zip: AnkaProtokolu-Sunucu-Linux.zip }
+    timeout-minutes: 240
     steps:
       - name: Yer aç
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        if: matrix.preset == 'Android'
         with: { distribution: temurin, java-version: "17" }
       - name: Godot ve dışa aktarma şablonları
         run: |
@@ -41,7 +32,6 @@ jobs:
           unzip -qj t.tpz 'templates/version.txt' 'templates/linux_release.x86_64' 'templates/windows_release_x86_64.exe' 'templates/android_release.apk' 'templates/android_debug.apk' -d $D
           rm g.zip t.tpz; godot --version
       - name: Android ayarları
-        if: matrix.preset == 'Android'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           KEYSTORE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
@@ -52,20 +42,35 @@ jobs:
           { echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/anka.keystore"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$U"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$P"; } >> $GITHUB_ENV
           mkdir -p ~/.config/godot
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-$GODOT.tres
-      - name: Dokuları hedefe göre hazırla
-        run: python3 tools/platform.py ${{ matrix.preset }}
-      - name: Varlıkları içe aktar
-        run: godot --headless --path . --import > import.log 2>&1 || (tail -50 import.log; exit 1)
-      - name: Dışa aktar
+      - name: İçe aktarılmış varlıkları önbellekten al
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-${{ env.GODOT }}-${{ hashFiles('assets/**', 'project.godot') }}
+          restore-keys: godot-${{ env.GODOT }}-
+      - name: Varlıkları bir kez içe aktar
         run: |
-          mkdir -p export/$(dirname ${{ matrix.out }})
-          godot --headless --path . --export-release "${{ matrix.preset }}" export/${{ matrix.out }} 2>&1 | tail -40
-          test -s export/${{ matrix.out }} && ls -la export/$(dirname ${{ matrix.out }})
-      - name: Sürüme ekle
+          godot --headless --path . --import > import.log 2>&1 || (tail -50 import.log; exit 1)
+          godot --headless --path . --import 2>&1 | tail -3; rm import.log; du -sh .godot
+      - name: Dışa aktar ve sürüme ekle
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md || true
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md
           gh release edit "$TAG" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md
-          cd export
-          if [ -n "${{ matrix.zip }}" ]; then F=${{ matrix.zip }}; (cd $(dirname ${{ matrix.out }}) && zip -q -r ../$F .); else F=AnkaProtokolu-Android.apk; mv ${{ matrix.out }} $F; fi
-          ls -la $F; gh release upload "$TAG" $F --clobber
+          bad=0
+          paket() { # hedef, çıktı, zip adı
+            rm -rf export/out; mkdir -p export/out
+            godot --headless --path . --export-release "$1" "export/out/$2" > export.log 2>&1 || true
+            tail -5 export.log
+            if [ ! -s "export/out/$2" ]; then echo "::error::$1 derlenemedi"; tail -60 export.log; bad=1; return; fi
+            ls -la export/out
+            if [ "$3" = "$2" ]; then mv "export/out/$2" "export/$3"; else (cd export/out && zip -q -r "../$3" .); fi
+            for i in 1 2 3; do gh release upload "$TAG" "export/$3" --clobber && break; sleep 20; done
+            rm -f "export/$3"
+          }
+          mkdir -p export
+          paket Windows AnkaProtokolu.exe AnkaProtokolu-Windows.zip
+          paket Linux AnkaProtokolu.x86_64 AnkaProtokolu-Linux.zip
+          paket Sunucu anka-sunucu.x86_64 AnkaProtokolu-Sunucu-Linux.zip
+          paket Android AnkaProtokolu-Android.apk AnkaProtokolu-Android.apk
+          exit $bad
