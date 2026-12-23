@@ -3,7 +3,8 @@ config_version=5
 [application]
 config/name="ANKA PROTOKOLÜ: KÜL ÇAĞI"
 config/description="Açık dünya aksiyon RPG — çevrimiçi co-op"
-config/version="2.0.0"
+config/version="2.1.0"
+config/imza=""
 run/main_scene="res://scenes/main.tscn"
 run/flush_stdout_on_print=true
 config/features=PackedStringArray("4.8", "Forward Plus")
@@ -18,6 +19,7 @@ G="*res://scripts/g.gd"
 Inp="*res://scripts/inp.gd"
 Sfx="*res://scripts/sfx.gd"
 Net="*res://scripts/net.gd"
+Upd="*res://scripts/upd.gd"
 
 [display]
 window/size/viewport_width=1920

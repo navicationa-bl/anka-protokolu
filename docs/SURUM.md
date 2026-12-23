@@ -1,22 +1,15 @@
-**Kül Çağı**, Anka Protokolü'nün baştan yapılmış hâli: yeni dünya, yeni karakterler, yeni hikâye, yeni dövüş. Tarayıcı gerekmez, indirip çalıştırırsın.
+**Oyun artık kendini güncelliyor.** Bu sürümü bir kez elle kurman yeterli.
 
-> Güneş yüz yirmi yıl önce öldü. Düştüğü yerde kaburgalarının içine bir şehir kuruldu. Şehir ışığını kandillerden alıyor. Kandillerin neyle yandığını kimse yüksek sesle söylemiyor.
+**Yenilikler**
+- **Windows ve Linux:** Oyun açılışta yeni sürümü bulur, yalnızca değişen dosyaları indirir ve kendini kurar. Oynarken indirirse bir sonraki açılışta kurar. **Ayarlar → Kendiliğinden güncelle** ile kapatabilirsin.
+- **Android:** Yeni sürüm çıkınca haber verir. **Güncelle** dediğinde indirir, sonra telefon kurulum için onay ister.
+- **Güvenli kurulum:** İndirilen dosyalar kurulmadan önce doğrulanır. Bağlantı koparsa kaldığı yerden devam eder, bir şey ters giderse eski sürüm çalışmayı sürdürür.
+- Farklı sürümdeki bir odaya katılmaya çalışırsan oyun güncellemeyi kendisi arar.
 
-**Yenilenenler**
-- **Hikâye:** 16 bölüm ve bir son sözden oluşan karanlık bir ana hikâye, yedi yoldaş hikâyesi ve iki ayrı son. Yakın çekimli, yüz ifadeli ara sahnelerle anlatılıyor.
-- **Karakterler:** Yedisi kadın sekiz oynanabilir karakter. Kurt, tilki, tavşan, ejder, geyik, baykuş, kedi ve ayı soyundan geliyorlar.
-- **Dövüş:** Her karakterin mekaniği yalnızca ona ait. Biri nefes toplar, biri ayna bırakır, biri şarjör sayar, biri yıldız dizer.
-- **Dünya:** Ölü Anka'nın iskeleti altında gotik bir şehir, kendi ışığıyla parlayan orman, lav yarığı, batık manastır ve daha fazlası.
-- **Sürüş:** Otomobilin yerini süzülen kor motoru aldı. Drift yaptıkça turbo doluyor, sürücü motora gerçekten biniyor.
-- **Akıcılık:** Sahnelerde çizim çağrısı 1500-2200'den 200-760'a indi, uzaktaki binalar artık daha az ayrıntıyla çiziliyor. Orta-yüksek ayarda ekran kartı belleği yaklaşık 1,6 GB'tan 0,8 GB'a düştü. Düşman çıkarken yaşanan takılma giderildi.
-- **Telefon:** Motor ve inşa düğmeleri eklendi. İnşa kipinde dokunarak kurulur, iki parmakla kaydırılır ve yakınlaştırılır.
-
-**Güncellemeden önce**
-- Bu yeni bir oyun sayılır: 1.x kayıtları devam etmez, silinmez de.
-- 1.x ile 2.0 oyuncuları birlikte oynayamaz. Sunucu da 2.0 olmalı.
-- Android "uygulama yüklenmedi" derse önce eski sürümü kaldır.
-
-**Henüz denenmeyenler:** Oyun gerçek bir Windows bilgisayarda, telefonda ve ekran kartında çalıştırılmadı. Kasarsa **Ayarlar → Grafik kalitesi** değerini düşür. Çevrimiçi oyun yalnızca aynı makinede denendi.
+**Kurmadan önce**
+- 2.0 kayıtların devam eder.
+- 2.0 ve 2.1 oyuncuları birlikte oynayabilir. 1.x oyuncularının güncellemesi gerekir, 1.x kayıtları 2.x'te devam etmez.
+- Android "uygulama yüklenmedi" derse önce eski sürümü kaldır. Bu, telefondaki kaydı siler.
 
 | Dosya | Sistem | Kurulum |
 |---|---|---|
@@ -25,4 +18,6 @@
 | `AnkaProtokolu-Linux.zip` | Linux, 64 bit | Çıkar, `AnkaProtokolu.x86_64` dosyasını çalıştır |
 | `AnkaProtokolu-Sunucu-Linux.zip` | Linux sunucu | İsteğe bağlı 7/24 sunucu. Oynamak için gerekmez |
 
-Windows ilk açılışta "bilinmeyen yayıncı" uyarısı gösterebilir, çünkü oyun ücretli bir sertifikayla imzalı değil. **Ek bilgi → Yine de çalıştır** ile açılır.
+Adı `guncelleme` ile başlayan ya da `.idx` ile biten dosyaları indirme, onları oyun kullanır.
+
+Windows ilk açılışta "bilinmeyen yayıncı" uyarısı gösterebilir, çünkü oyun ücretli bir sertifikayla imzalı değil. **Ek bilgi → Yine de çalıştır** ile açılır. Oyunu `Program Files` gibi korumalı bir klasöre koyma, yoksa kendini güncelleyemez.

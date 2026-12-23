@@ -133,7 +133,7 @@ func _send_enemies(g: Node) -> void:
 
 # ---------------------------------------------------------------- players
 @rpc("authority", "reliable") func c_hello(v: int) -> void:
-	if v != VER: status.emit("Sunucu sürümü farklı"); leave(); return
+	if v != VER: status.emit("Sunucu sürümü farklı. Güncelleme aranıyor."); Upd.check(true); leave(); return
 	rpc_id(1, "s_join", G.s.name); status.emit("Çevrimiçi")
 @rpc("any_peer", "reliable") func s_join(n: String) -> void:
 	if not multiplayer.is_server(): return

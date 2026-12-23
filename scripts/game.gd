@@ -6,6 +6,7 @@ var enemies := {}; var _nid := 1; var camps := {}; var inter := []; var near_i: 
 
 func _ready() -> void:
 	inst = self; process_mode = Node.PROCESS_MODE_ALWAYS; Fx.root = self
+	if Upd.installing: set_process(false); set_physics_process(false); return
 	for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1) if a.contains("=") else "1"
 	if args.has("server"): await _server(); return
 	if args.has("fresh"): G.no_save = true; G.s = G.fresh()

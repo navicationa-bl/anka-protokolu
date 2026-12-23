@@ -18,6 +18,16 @@ Bilgisayar ve Android için karanlık fantastik, açık dünya aksiyon RPG. Tek 
 
 Windows "bilinmeyen yayıncı" uyarısı gösterirse **Ek bilgi → Yine de çalıştır** seçeneğini kullan.
 
+### Güncellemeler
+
+Oyun yeni sürümü açılışta kendisi bulur (2.1 ve sonrası).
+
+- **Windows ve Linux:** Yalnızca değişen dosyaları indirir, sonra kendini kurup yeniden açar. Oynarken indirirse bir sonraki açılışta kurar. **Ayarlar → Kendiliğinden güncelle** ile kapatılabilir.
+- **Android:** Yeni sürümü haber verir. **Güncelle** dediğinde değişen kısmı indirir, ardından telefon kurulum için onay ister.
+- **Sunucu:** Kendini güncellemez, yeni zip dosyasını elle çıkar.
+
+Kayıtların güncellemeden etkilenmez.
+
 **Öneri:** PC'de Vulkan destekli ve en az 2 GB bellekli bir ekran kartı (en yüksek ayar için 4 GB), 8 GB RAM. Android'de Vulkan destekli, 6 GB RAM'li bir telefon. Oyun kaliteyi ilk açılışta cihaza göre seçer ve kare hızı düşerse çözünürlüğü kendisi ayarlar. Yine de kasarsa **Ayarlar → Grafik kalitesi** değerini düşür.
 
 ## Oyunda ne var
@@ -104,7 +114,17 @@ Telefonda ekrandaki çubuk ve düğmeler kullanılır.
 
 Oyun [Godot 4.8](https://godotengine.org) ile yazıldı. Depoyu klonla, `project.godot` dosyasını Godot 4.8 ile aç. İlk açılışta varlıkların içe aktarılması yaklaşık 20 dakika sürer.
 
-`v` ile başlayan bir etiket gönderildiğinde GitHub Actions bütün sürümleri derleyip yayın sayfasına ekler (`.github/workflows/build.yml`). Android güncellemelerinin eski sürümün üzerine kurulabilmesi için depoya `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_USER` ve `ANDROID_KEYSTORE_PASS` gizli değerlerini ekle. Bunlar yoksa her derleme yeni bir anahtarla imzalanır ve güncelleme için eski sürümü kaldırmak gerekir.
+### Yeni sürüm yayınlamak
+
+`main` dalında `project.godot` içindeki `config/version` değerini yükselt ve `docs/SURUM.md` notlarını yaz. Gerisini GitHub Actions yapar (`.github/workflows/build.yml`):
+
+1. Bütün sürümleri derleyip taslak bir yayına yükler.
+2. Oyunu gerçek bir Windows makinesinde kendini güncelletip sınar.
+3. Sınav geçerse yayını açar. Kurulu oyunlar yeni sürümü bir sonraki açılışta bulur.
+
+Telefonların güncellemeyi eski sürümün üzerine kurabilmesi için APK hep aynı anahtarla imzalanmalıdır. Anahtar, deponun gizli ayarlarında `ANDROID_KEYSTORE_B64` adıyla durur: base64 biçiminde bir keystore, takma adı `anka`, parolası `ankaprotokolu`. Ayar yoksa her sürüm geçici bir anahtarla imzalanır ve telefonda önce eski sürümü kaldırmak gerekir.
+
+`derleme-onbellegi` adlı ön sürüm oyunculara göre değildir. İşlenmiş dokuları saklar, böylece değişmeyen dosyalar her sürümde aynı kalır ve güncellemeler küçük olur.
 
 Testler (`dev/` klasöründe):
 

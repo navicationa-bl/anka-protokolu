@@ -1,21 +1,41 @@
 name: Oyunu derle ve yayınla
+# main dalındaki project.godot içinde sürüm numarası (config/version) yükselince o sürüm kendiliğinden derlenir ve yayınlanır.
+# Yayın, bütün dosyalar yüklenene kadar taslak kalır; oyunlar yarım bir güncelleme görmez.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Dosyaların ekleneceği sürüm etiketi (ör. v2.0.0)"
-        required: true
 permissions:
   contents: write
+concurrency:
+  group: yayin
 env:
   GODOT: "4.8"
-  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
 jobs:
+  surum:
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.s.outputs.v }}
+      yap: ${{ steps.s.outputs.yap }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: project.godot, sparse-checkout-cone-mode: false }
+      - id: s
+        run: |
+          V=$(sed -n 's/^config\/version="\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' project.godot); [ -n "$V" ] || { echo "::error::project.godot içinde sürüm yok"; exit 1; }
+          D=$(gh release view "v$V" --json isDraft,assets --jq '(.isDraft|not) and any(.assets[]; .name=="guncelleme.json")' 2>/dev/null || echo false)
+          echo "v=$V" >> $GITHUB_OUTPUT
+          if [ "$D" = true ]; then echo "v$V zaten yayında"; echo "yap=false" >> $GITHUB_OUTPUT; else echo "v$V derlenecek"; echo "yap=true" >> $GITHUB_OUTPUT; fi
   build:
+    needs: surum
+    if: needs.surum.outputs.yap == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    env:
+      V: ${{ needs.surum.outputs.v }}
+      TAG: v${{ needs.surum.outputs.v }}
     steps:
       - name: Yer aç
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
@@ -31,46 +51,83 @@ jobs:
           D=~/.local/share/godot/export_templates/$GODOT.stable; mkdir -p $D
           unzip -qj t.tpz 'templates/version.txt' 'templates/linux_release.x86_64' 'templates/windows_release_x86_64.exe' 'templates/android_release.apk' 'templates/android_debug.apk' -d $D
           rm g.zip t.tpz; godot --version
-      - name: Android ayarları
+      - name: Android ayarları ve sürüm damgası
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KEYSTORE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
-          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > ~/anka.keystore; U="$KEYSTORE_USER"; P="$KEYSTORE_PASS"
-          else U=anka; P=ankaprotokolu; keytool -genkeypair -keystore ~/anka.keystore -storepass $P -keypass $P -alias $U -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Anka Protokolu"; fi
+          U=anka; P=ankaprotokolu
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > ~/anka.keystore
+          else echo "::warning::ANDROID_KEYSTORE_B64 yok: bu APK geçici bir anahtarla imzalanıyor, telefonlar eskisinin üzerine kuramaz"; keytool -genkeypair -keystore ~/anka.keystore -storepass $P -keypass $P -alias $U -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Anka Protokolu"; fi
           { echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/anka.keystore"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$U"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$P"; } >> $GITHUB_ENV
+          IMZA=$(keytool -list -v -keystore ~/anka.keystore -storepass $P -alias $U | sed -n 's/^.*SHA256: *//p' | head -1 | tr -d ':' | tr 'A-F' 'a-f'); [ ${#IMZA} = 64 ]; echo "IMZA=$IMZA" >> $GITHUB_ENV
           mkdir -p ~/.config/godot
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-$GODOT.tres
-      - name: İçe aktarılmış varlıkları önbellekten al
+          python3 tools/guncelleme.py version project.godot export_presets.cfg "$IMZA"
+      - name: İşlenmiş varlıkları önbellekten al
+        id: onb
         uses: actions/cache@v4
         with:
           path: .godot
-          key: godot-${{ env.GODOT }}-${{ hashFiles('assets/**', 'project.godot') }}
+          key: godot-${{ env.GODOT }}-${{ hashFiles('assets/**') }}
           restore-keys: godot-${{ env.GODOT }}-
+      # Dokular her makinede biraz farklı sıkışır. Önceki sonuçlar kalıcı olarak saklanmazsa oyuncular değişmeyen dosyaları da yeniden indirir.
+      - name: Önbellek silinmişse kalıcı kopyayı al
+        run: |
+          if [ -d .godot/imported ]; then echo "önbellek var"; exit 0; fi
+          gh release download derleme-onbellegi -p onbellek.tar.zst -O onb.tar.zst && tar --zstd -xf onb.tar.zst || echo "kalıcı kopya yok, sıfırdan işlenecek"
+          rm -f onb.tar.zst
       - name: Varlıkları bir kez içe aktar
         run: |
           godot --headless --path . --import > import.log 2>&1 || (tail -50 import.log; exit 1)
           godot --headless --path . --import 2>&1 | tail -3; rm import.log; du -sh .godot
-      - name: Dışa aktar ve sürüme ekle
-        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Varlıklar değiştiyse kalıcı kopyayı yenile
+        if: steps.onb.outputs.cache-hit != 'true'
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md
-          gh release edit "$TAG" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md
-          bad=0
-          paket() { # hedef, çıktı, zip adı
+          tar --zstd -cf onbellek.tar.zst .godot; ls -la onbellek.tar.zst
+          gh release view derleme-onbellegi >/dev/null 2>&1 || gh release create derleme-onbellegi --prerelease --latest=false --target "$GITHUB_SHA" --title "Derleme önbelleği (oyun değil)" --notes "Bu sayfa oyuncular için değildir. GitHub, güncellemelerin küçük kalması için işlenmiş dosyaları burada saklar. Oyunu indirmek için en son sürüme git."
+          for i in 1 2 3; do gh release upload derleme-onbellegi onbellek.tar.zst --clobber && break; sleep 20; done; rm onbellek.tar.zst
+      - name: Dışa aktar
+        run: |
+          mkdir -p yuk bilgi
+          aktar() { # hedef, çıktı
             rm -rf export/out; mkdir -p export/out
             godot --headless --path . --export-release "$1" "export/out/$2" > export.log 2>&1 || true
             tail -5 export.log
-            if [ ! -s "export/out/$2" ]; then echo "::error::$1 derlenemedi"; tail -60 export.log; bad=1; return; fi
+            if [ ! -s "export/out/$2" ]; then echo "::error::$1 derlenemedi"; tail -60 export.log; exit 1; fi
             ls -la export/out
-            if [ "$3" = "$2" ]; then mv "export/out/$2" "export/$3"; else (cd export/out && zip -q -r "../$3" .); fi
-            for i in 1 2 3; do gh release upload "$TAG" "export/$3" --clobber && break; sleep 20; done
-            rm -f "export/$3"
           }
-          mkdir -p export
-          paket Windows AnkaProtokolu.exe AnkaProtokolu-Windows.zip
-          paket Linux AnkaProtokolu.x86_64 AnkaProtokolu-Linux.zip
-          paket Sunucu anka-sunucu.x86_64 AnkaProtokolu-Sunucu-Linux.zip
-          paket Android AnkaProtokolu-Android.apk AnkaProtokolu-Android.apk
-          exit $bad
+          yukle() { for i in 1 2 3 4; do gh release upload "$TAG" "$@" --clobber && return; sleep 20; done; echo "::error::yüklenemedi: $*"; exit 1; }
+          dizin() { python3 tools/guncelleme.py index "$1" "bilgi/$(basename "$1").idx"; }
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md
+          gh release edit "$TAG" --title "Anka Protokolü $TAG" --notes-file docs/SURUM.md
+          masaustu() { # hedef, uzantı, zip, ad
+            aktar "$1" "AnkaProtokolu.$2"; (cd export/out && zip -q -r "../$3" .); yukle "export/$3"; rm "export/$3"
+            mv "export/out/AnkaProtokolu.$2" "yuk/guncelleme-$4.$2"; mv export/out/AnkaProtokolu.pck "yuk/guncelleme-$4.pck"; dizin "yuk/guncelleme-$4.$2"; dizin "yuk/guncelleme-$4.pck"; yukle yuk/*; rm yuk/*
+          }
+          masaustu Windows exe AnkaProtokolu-Windows.zip windows
+          masaustu Linux x86_64 AnkaProtokolu-Linux.zip linux
+          aktar Sunucu anka-sunucu.x86_64; (cd export/out && zip -q -r ../AnkaProtokolu-Sunucu-Linux.zip .); yukle export/AnkaProtokolu-Sunucu-Linux.zip; rm export/*.zip
+          aktar Android AnkaProtokolu-Android.apk; dizin export/out/AnkaProtokolu-Android.apk; yukle export/out/AnkaProtokolu-Android.apk
+          python3 tools/guncelleme.py manifest "$V" "$IMZA" bilgi bilgi/guncelleme.json
+          yukle bilgi/*.idx; yukle bilgi/guncelleme.json
+  # Yayından önce son kapı: derlenen oyun gerçek bir Windows'ta kendini güncelleyebiliyor mu?
+  deneme:
+    needs: [surum, build]
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env: { V: "${{ needs.surum.outputs.v }}", PYTHONUTF8: "1" }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools, sparse-checkout-cone-mode: false }
+      - name: Oyunu indir
+        run: gh release download "v$V" -p AnkaProtokolu-Windows.zip && 7z x -y -ooyun AnkaProtokolu-Windows.zip > /dev/null && rm AnkaProtokolu-Windows.zip && ls -la oyun
+      - name: Kendini güncellesin
+        run: python tools/guncelleme_deneme.py oyun deneme
+  yayin:
+    needs: [surum, build, deneme]
+    runs-on: ubuntu-latest
+    env: { TAG: "v${{ needs.surum.outputs.v }}" }
+    steps:
+      - name: Yayınla
+        run: gh release edit "$TAG" --draft=false --latest && gh release view "$TAG" --json url,assets --jq '.url, (.assets[]|"\(.name) \(.size)")'

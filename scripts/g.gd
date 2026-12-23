@@ -4,7 +4,7 @@ signal changed(what: String)
 signal toast(text: String, icon: String)
 const PATH := "user://kayit2.json" # version 1 saves stay untouched in kayit.json
 var s := {}
-var set_ := {"q": 2, "vol": .8, "mus": .55, "sens": 1.0, "invert": false, "fps": 60, "scale": 1.0, "vsync": true, "shake": true, "touch_scale": 1.0, "flash": true, "auto": true, "gv": 2}
+var set_ := {"q": 2, "vol": .8, "mus": .55, "sens": 1.0, "invert": false, "fps": 60, "scale": 1.0, "vsync": true, "shake": true, "touch_scale": 1.0, "flash": true, "auto": true, "upd": true, "gv": 2}
 var play_time := 0.0
 var no_save := false
 var dirty := false; var _t := 0.0
