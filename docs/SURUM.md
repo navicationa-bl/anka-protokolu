@@ -8,7 +8,7 @@
 - **Dövüş:** Her karakterin mekaniği yalnızca ona ait. Biri nefes toplar, biri ayna bırakır, biri şarjör sayar, biri yıldız dizer.
 - **Dünya:** Ölü Anka'nın iskeleti altında gotik bir şehir, kendi ışığıyla parlayan orman, lav yarığı, batık manastır ve daha fazlası.
 - **Sürüş:** Otomobilin yerini süzülen kor motoru aldı. Drift yaptıkça turbo doluyor, sürücü motora gerçekten biniyor.
-- **Akıcılık:** Sahnelerde çizim çağrısı 1500-2200'den 180-730'a indi. Orta-yüksek ayarda ekran kartı belleği yaklaşık 1,6 GB'tan 0,8 GB'a düştü. Düşman çıkarken yaşanan takılma giderildi.
+- **Akıcılık:** Sahnelerde çizim çağrısı 1500-2200'den 200-760'a indi, uzaktaki binalar artık daha az ayrıntıyla çiziliyor. Orta-yüksek ayarda ekran kartı belleği yaklaşık 1,6 GB'tan 0,8 GB'a düştü. Düşman çıkarken yaşanan takılma giderildi.
 - **Telefon:** Motor ve inşa düğmeleri eklendi. İnşa kipinde dokunarak kurulur, iki parmakla kaydırılır ve yakınlaştırılır.
 
 **Güncellemeden önce**
