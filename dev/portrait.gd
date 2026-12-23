@@ -1,20 +1,24 @@
 extends Node3D
-## Renders faces, splash art and billboard frames from the real character models. args: out=<dir> who=a,b kind=face|art
-var out := ""; const EL := {"deniz_f": ["deniz", "isima"], "deniz_m": ["deniz", "isima"]}
-func fr(n: int) -> void: for i in n: await get_tree().process_frame
+## Renders transparent hero art (1000x1400) and square faces (320) for the interface: godot res://dev/portrait.tscn -- ids=lal,...
+const POSE := {"lal": ["cidle_lal", .35, -14.0, "", true], "nihan": ["cidle_nihan", .3, 12.0, "alay", true], "yaren": ["idle_yaren", .3, -10.0, "mutlu", false], "tomris": ["idle_tomris", .4, 10.0, "", false], "sera": ["idle_sera", .3, -8.0, "mutlu", true], "leyl": ["levit", .4, 8.0, "", true], "mirsa": ["cidle_mirsa", .3, -12.0, "alay", true], "boran": ["idle_boran", .3, 10.0, "", false]}
+var a := {}
 func _ready() -> void:
-	var a := {}; for x in OS.get_cmdline_user_args(): a[x.get_slice("=", 0)] = x.get_slice("=", 1)
-	out = a.get("out", "/tmp"); var kind: String = a.get("kind", "face"); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(.02, .025, .035); var sk := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://assets/hdri/dusk.hdr"); sk.sky_material = pm; e.sky = sk; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = .3; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = .50; RenderingServer.global_shader_parameter_set("rim_col", Vector3(.25, .25, .3));  e.glow_enabled = true; e.glow_intensity = .25; e.glow_bloom = .0; e.ssao_enabled = true; we.environment = e; add_child(we)
-	get_viewport().msaa_3d = Viewport.MSAA_4X; get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; RenderingServer.directional_shadow_atlas_set_size(4096, false)
-	var key := SpotLight3D.new(); key.position = Vector3(1.7, 2.75, 2.5); add_child(key); key.look_at(Vector3(0, 1.4, 0)); key.spot_range = 9; key.spot_angle = 32; key.light_energy = 1.5; key.light_color = Color(1, .94, .87); key.shadow_enabled = true; key.light_size = .25
-	var fill := OmniLight3D.new(); fill.position = Vector3(-2.4, 1.5, 2.4); fill.light_energy = .25; fill.omni_range = 7; fill.light_color = Color(.6, .74, 1); add_child(fill); var rim := SpotLight3D.new(); rim.position = Vector3(-1.9, 2.5, -2.3); add_child(rim); rim.look_at(Vector3(0, 1.3, 0)); rim.spot_range = 9; rim.spot_angle = 38; rim.light_energy = 4.5; var rim2 := SpotLight3D.new(); rim2.position = Vector3(2.0, 1.6, -2.3); add_child(rim2); rim2.look_at(Vector3(0, 1.2, 0)); rim2.spot_range = 8; rim2.spot_angle = 38; rim2.light_energy = 2.2
-	var bd := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(14, 9); bd.mesh = q; bd.position = Vector3(0, 1.6, -3.6); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/backdrop.gdshader"); bd.material_override = sm; add_child(bd); var cam := Camera3D.new(); add_child(cam); cam.current = true; await fr(2)
-	for id in String(a.get("who", "deniz_f,deniz_m,mira,kaan,selin,poyraz,defne,teo,idil")).split(","):
-		var h: String = EL[id][0] if EL.has(id) else id; var H: Dictionary = DB.HEROES.get(h, {"el": "isima", "w": ""}); var c: Color = DB.EL[H.el].c; rim.light_color = c.lerp(Color.WHITE, .25); rim2.light_color = c; sm.set_shader_parameter("col", c); var v := CharVisual.new(); add_child(v); v.setup(id); var ht: float = v.info.get("height", 1.75)
-		if kind == "face":
-			v.play("idle_subtle", 0.0); v.anim.advance(.4); v.rotation.y = -.32; await fr(3); v.morph("smile", .35); var sk3: Skeleton3D = v.find_children("*", "Skeleton3D", true, false)[0]; var hd := (sk3.global_transform * sk3.get_bone_global_pose(sk3.find_bone("Head" if sk3.find_bone("Head") >= 0 else "head"))).origin + Vector3.UP * .07; cam.fov = 20; cam.position = hd + Vector3(.12, .02, 1.45); cam.look_at(hd + Vector3(0, .0, 0)); bd.visible = true; await fr(5)
-		else:
-			var P: Array = {"deniz": ["idle_sword", .5, -.35], "mira": ["fighting_idle", .2, -.5], "kaan": ["idle_shield", .3, .3], "selin": ["pistol_idle_aim", .2, -.65], "poyraz": ["polearm_idle", .3, -.35], "defne": ["spell_simple_idle", .4, -.25], "teo": ["idle_foldarms", .6, .35], "idil": ["one_hand_weapon_idle", .3, -.4]}.get(h, ["idle_foldarms", .4, -.3]); v.play(P[0] if v.anim.has_animation(P[0]) else "idle_a", 0.0); v.anim.advance(P[1]); v.anim.pause(); if H.w != "" and P[0] != "idle_foldarms": v.equip(H.w); v.show_weapon(true)
-			v.rotation.y = P[2]; v.morph("smile", .3); cam.fov = 25; cam.position = Vector3(.0, 1.12, 3.55); cam.look_at(Vector3(0, ht * .62, 0)); await fr(6)
-		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.save_webp("%s/%s_%s.webp" % [out, kind, id], true, .92); print("INFO ", kind, " ", id, " ", im.get_size()); v.queue_free(); await fr(1)
+	for q in OS.get_cmdline_user_args(): a[q.get_slice("=", 0)] = q.get_slice("=", 1)
+	G.set_.q = 3; var vp := SubViewport.new(); vp.own_world_3d = true; vp.transparent_bg = true; vp.msaa_3d = Viewport.MSAA_8X; vp.size = Vector2i(1000, 1400); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp)
+	RenderingServer.global_shader_parameter_set("char_amb", Vector3(.34, .31, .37)); RenderingServer.global_shader_parameter_set("rim_col", Vector3(1.0, .82, .66)); RenderingServer.global_shader_parameter_set("mood", Vector4(0, 0, 0, 0))
+	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0, 0, 0, 0); e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.12; e.tonemap_white = 8.0; e.adjustment_enabled = true; e.adjustment_contrast = 1.10; e.adjustment_saturation = 1.16; we.environment = e; vp.add_child(we)
+	var cam := Camera3D.new(); vp.add_child(cam); cam.fov = 20
+	for id in a.get("ids", "lal,nihan,yaren,tomris,sera,leyl,mirsa,boran").split(","):
+		var P: Array = POSE.get(id, ["idle_leyl", .3, -10.0, "", false]); var L := []; var c: Color = DB.EL[DB.HEROES[id].el].c if DB.HEROES.has(id) else Color(1, .7, .45)
+		for l in [[Vector3(-26, 38, 0), Color(1, .93, .86), 1.12], [Vector3(-16, 212, 0), c, 1.5], [Vector3(-8, 138, 0), Color(.62, .68, 1), .5]]: var d := DirectionalLight3D.new(); d.rotation_degrees = l[0]; d.light_color = l[1]; d.light_energy = l[2]; d.shadow_enabled = l[0].y < 40.0; vp.add_child(d); L.append(d)
+		var v := CharVisual.new(); vp.add_child(v); v.setup(id); v.rotation.y = deg_to_rad(P[2]); if DB.HEROES.has(id): v.equip(DB.HEROES[id].w); v.show_weapon(P[4])
+		v.play(P[0] if v.has(P[0]) else "idle_leyl", 0.0, .02, v.clen(P[0]) * P[1]); v.face(P[3]); v._blink = 99.0
+		for i in 26: await get_tree().process_frame
+		var h := v.bone_pos("Head"); var y := h.y - .42; cam.look_at_from_position(Vector3(h.x * .5, y + .05, 5.3), Vector3(h.x * .5, y, 0)); v.look_at = cam.position
+		for i in 14: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; if DB.HEROES.has(id): vp.get_texture().get_image().save_webp("res://assets/ui/art_%s.webp" % id, true, .92)
+		v.show_weapon(false); h = v.bone_pos("Head"); var ff := h + Vector3(0, .085, 0); vp.size = Vector2i(512, 512); cam.fov = 13; cam.look_at_from_position(ff + Vector3(.18, .02, 2.55), ff); for i in 8: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; var im := vp.get_texture().get_image(); im.resize(320, 320, Image.INTERPOLATE_LANCZOS); im.save_webp("res://assets/ui/face_%s.webp" % id, true, .92); vp.size = Vector2i(1000, 1400); cam.fov = 20
+		v.queue_free(); for d in L: d.queue_free()
+		print("ok ", id); await get_tree().process_frame
 	get_tree().quit()

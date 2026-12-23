@@ -8,7 +8,7 @@ func _ready() -> void:
 	var c := Widgets.Dial.new("chat", 58, "chat"); add_child(c); c.set_anchors_preset(Control.PRESET_TOP_LEFT); c.offset_left = 252; c.offset_top = 34; c.offset_right = 310; c.offset_bottom = 92; B.chat = c
 	skill = B.skill; ult = B.ult
 func _process(_d: float) -> void:
-	queue_redraw(); B.chat.visible = Net.online; B.interact.visible = Game.inst.near_i != null or Game.inst.hero != null and Game.inst.hero.vehicle != null if Game.inst else false
+	queue_redraw(); B.chat.visible = Net.online; B.interact.visible = Game.inst.near_i != null or Game.inst.hero != null and Game.inst.bike != null if Game.inst else false
 	if not is_visible_in_tree() and (st_id >= 0 or fing.size()):
 		st_id = -1; look_id = -1; Inp.vmove = Vector2.ZERO; for k in fing: Inp.hold(fing[k].act, false); fing[k].down = false
 		fing.clear()

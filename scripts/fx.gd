@@ -5,6 +5,9 @@ static var _tex := {}
 static var _mm := {}
 static var _pool := {}
 static var low := false # phones on the lowest setting: fewer particles, no extra layers
+static func ghost_mat() -> ShaderMaterial:
+	if not _mm.has("g2"): var m := ShaderMaterial.new(); m.shader = load("res://shaders/ghost2.gdshader"); _mm["g2"] = m
+	return _mm["g2"]
 static func ok() -> bool: return root != null and is_instance_valid(root) and DisplayServer.get_name() != "headless"
 # element -> [shadow tone, body, hot core]; tuned to stay readable in daylight
 const PAL := {"kor": [Color(.50, .03, .0), Color(1, .25, .03), Color(1, .84, .42)], "akim": [Color(.13, .03, .60), Color(.50, .25, 1), Color(.88, .82, 1)], "ayaz": [Color(.01, .16, .55), Color(.16, .62, 1), Color(.86, .98, 1)], "bosluk": [Color(.17, .0, .16), Color(.95, .05, .44), Color(1, .74, .92)],
@@ -65,6 +68,15 @@ static func ps(n: String, P: Array, pos: Vector3, k := 1.0, dir := Vector3.ZERO,
 		p.process_material = m; p.draw_pass_1 = qm; p.amount = cnt; p.lifetime = S[2]; p.one_shot = true; p.explosiveness = .94; p.fixed_fps = 0; p.interpolate = false; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; p.visibility_aabb = AABB(Vector3(-12, -8, -12), Vector3(24, 20, 24)); root.add_child(p); _pool[key].append([p, 0]); p.set_meta("k", key)
 	var d := dir if dir != Vector3.ZERO else Vector3.UP; if dir == Vector3.ZERO and S[14] > 0.0: d = Vector3.UP
 	(p.process_material as ParticleProcessMaterial).direction = d; p.global_position = pos; p.restart(); _busy(key, p, int(S[2] * 1000.0) + 60)
+## A burning camp fire: flames, sparks and smoke that never stop until the node is freed.
+static func loop_fire(k := 1.0) -> Node3D:
+	var n := Node3D.new()
+	for S in [["flame", 16, .7, Vector2(.55, .95), 1.1, 2.0, .16, .72, 2.4], ["spark", 14, 1.5, Vector2(.03, .10), 1.4, 3.2, .3, .9, 3.4], ["puff", 6, 2.2, Vector2(1.0, 1.0), 1.0, 1.6, .2, 0.0, .28]]:
+		var p := GPUParticles3D.new(); var m := ParticleProcessMaterial.new(); m.direction = Vector3.UP; m.spread = 14.0 if S[0] != "spark" else 32.0; m.initial_velocity_min = S[4] * k; m.initial_velocity_max = S[5] * k; m.gravity = Vector3(0, .6, 0); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; m.emission_sphere_radius = S[6] * k; m.angle_min = -25.0; m.angle_max = 25.0; m.scale_min = .6; m.scale_max = 1.2; m.turbulence_enabled = S[0] == "spark"; m.turbulence_noise_strength = .8
+		var cu := Curve.new(); cu.add_point(Vector2(0, .3)); cu.add_point(Vector2(.3, 1.0)); cu.add_point(Vector2(1, .1 if S[0] != "puff" else 1.8)); var ct := CurveTexture.new(); ct.curve = cu; m.scale_curve = ct; var g := Gradient.new(); g.offsets = PackedFloat32Array([0, .15, .6, 1]); g.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]); var gt := GradientTexture1D.new(); gt.gradient = g; m.color_ramp = gt
+		var sm := smat("fxp", PAL.kor, S[0], "tex"); sm.set_shader_parameter("add", S[7]); sm.set_shader_parameter("gain", S[8]); sm.set_shader_parameter("cells", 2.0); sm.set_shader_parameter("align", S[0] == "spark"); sm.set_shader_parameter("erode", .0 if S[0] == "spark" else .8); var qm := QuadMesh.new(); qm.size = S[3] * k; qm.material = sm; if S[0] == "spark": p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+		p.process_material = m; p.draw_pass_1 = qm; p.amount = S[1]; p.lifetime = S[2]; p.preprocess = S[2]; p.position.y = .18 if S[0] != "puff" else 1.0; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(p)
+	return n
 static func _take(key: String) -> Node3D:
 	if not _pool.has(key): _pool[key] = []
 	var L: Array = _pool[key]; var now := Time.get_ticks_msec()
@@ -115,7 +127,8 @@ static func thrust(a: Vector3, dir: Vector3, col: Color, L := 4.6, w := .5, dur 
 	if not ok(): return
 	var P := pal(col); ribbon(a, a + dir * L, P, w, dur); ribbon(a + dir * L * .25, a + dir * L * 1.12, [P[1], P[2], Color.WHITE], w * .28, dur * .8); ps("sparks", P, a + dir * L * .8, 1.0, dir, 16.0, .8)
 	if not low: var m := smat("fxground", P, "ring", "tex"); m.set_shader_parameter("mode", 0); var x := dir.cross(Vector3.UP).normalized(); for i in 2: var o := _flash(_disc(), m if i == 0 else m.duplicate(), Transform3D(Basis(x, dir, x.cross(dir)).scaled_local(Vector3.ONE * w * (1.5 - i * .5)), a + dir * L * (.45 + .35 * i)), dur * 1.1, i * .03); o.create_tween().tween_property(o, "scale", Vector3.ONE * w * (4.0 - i * 1.4), dur).set_ease(Tween.EASE_OUT)
-static func slash(t: Transform3D, c: Color, r := 2.6, deg := 160.0, dur := .30, tilt := 0.0, flip := false) -> void: # simple sweep in front of a body (enemies, remote players)
+static func slash(t: Transform3D, c: Color, r := 2.6, deg := 160.0, dur := .30, tilt := 0.0, flip := false) -> void:
+	# simple sweep in front of a body (enemies, remote players)
 	var x := t.rotated_local(Vector3.FORWARD, tilt); sweep(x.origin, x.basis.y * (-1.0 if flip else 1.0), -x.basis.z, c, r, maxf(deg, 140.0), dur)
 static func _quad() -> ArrayMesh:
 	if _mm.has("quad"): return _mm["quad"]
@@ -140,7 +153,8 @@ static func _ground(p: Vector3) -> Transform3D:
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * .6, p + Vector3.DOWN * 7.0, 1); var h := root.get_world_3d().direct_space_state.intersect_ray(q); var n: Vector3 = h.normal if h else Vector3.UP; var o: Vector3 = h.position if h else p
 	if n.y < .5: n = Vector3.UP
 	var x := n.cross(Vector3.FORWARD).normalized(); return Transform3D(Basis(x, n, x.cross(n)).rotated(n, randf() * TAU), o + n * .06)
-static func mark(pos: Vector3, c: Color, mode: int, r: float, dur: float, delay := 0.0) -> void: # 0 shock ring, 1 sigil, 2 cracks
+static func mark(pos: Vector3, c: Color, mode: int, r: float, dur: float, delay := 0.0) -> void:
+	# 0 shock ring, 1 sigil, 2 cracks
 	if not ok(): return
 	var x := _ground(pos); var m := smat("fxground", pal(c), ["ring", "circle", "crack"][mode], "tex"); m.set_shader_parameter("mode", mode); m.render_priority = mode - 2; x.origin += x.basis.y * (.02 * (2 - mode)); var o := _flash(_disc(), m, x.scaled_local(Vector3(r, 1, r) * (Vector3(.15, 1, .15) if mode == 0 else Vector3.ONE)), dur, delay)
 	if mode == 0:
@@ -174,7 +188,7 @@ static func hit(pos: Vector3, el: String, big := false, dir := Vector3.ZERO, cut
 static func element_burst(pos: Vector3, el: String, r := 6.0) -> void:
 	if not ok(): return
 	var P: Array = PAL[el]; var c: Color = DB.EL[el].c; var g := _ground(pos).origin; var k := r / 5.0; var up := g + Vector3.UP * .4
-	mark(pos, c, 0, r, .55); mark(pos, c, 0, r * .62, .38, .05); ps("star", P, pos + Vector3.UP * .6, clampf(r * .9, 2.0, 5.6)); ps("sparks_big", P, up, clampf(k, .7, 2.0)); light(pos + Vector3.UP * 1.5, P[1], 14.0, r * 2.4, .45)
+	mark(pos, c, 0, r, .55); mark(pos, c, 0, r * .62, .38, .05); ps("star", P, pos + Vector3.UP * .6, clampf(r * .9, 2.0, 5.6)); ps("sparks_big", P, up, clampf(k, .7, 2.0)); light(pos + Vector3.UP * 1.5, P[1], 7.0, r * 2.0, .40)
 	if r >= 4.0: mark(pos, c, 2, r * .62, 1.7); ps("dust", [Color(.10, .09, .09), Color(.36, .33, .31), Color(.62, .58, .54)], up, clampf(k, .7, 2.0))
 	match el:
 		"kor": ps("kor", P, up, clampf(k * 1.5, 1.0, 2.8), Vector3.UP, 60.0, 2.0); ps("embers", P, up, clampf(k, .7, 2.0)); ps("dust", [Color(.03, .02, .02), Color(.12, .08, .07), Color(.8, .25, .05)], up + Vector3.UP, clampf(k * 1.2, .7, 2.8), Vector3.UP, 50.0, .7)
@@ -204,10 +218,7 @@ static func crystals(p: Vector3, P: Array, r: float) -> void:
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = _mm[k]; root.add_child(o); o.global_position = p; o.scale = Vector3(1, .01, 1); var tw := o.create_tween(); tw.tween_property(o, "scale", Vector3.ONE, .09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_interval(.75); tw.tween_property(o, "scale", Vector3(.9, .01, .9), .35).set_ease(Tween.EASE_IN); tw.tween_callback(o.queue_free)
 ## Fading copy of a character in its current pose.
 static func ghost(v: CharVisual, c: Color, dur := .32) -> void:
-	if not ok() or v == null or v.skel == null: return
-	var s: Skeleton3D = v.skel.duplicate(0); var P := pal(c); var m := smat("ghost", P); var holder := Node3D.new(); holder.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; root.add_child(holder); holder.add_child(s); s.global_transform = v.skel.global_transform
-	for g in s.find_children("*", "GeometryInstance3D", true, false): g.material_override = m; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var tw := holder.create_tween(); tw.tween_method(func(x): m.set_shader_parameter("k", x), 0.0, 1.0, dur); tw.tween_callback(holder.queue_free)
+	if ok() and v: v.ghost(c, dur)
 
 # ---------------------------------------------------------------- screen accents (read by shaders/post.gdshader)
 static var post := {"blur": 0.0, "split": 0.0, "lines": 0.0, "flash": 0.0, "focus": 0.0, "slow": 0.0, "hurt": 0.0}

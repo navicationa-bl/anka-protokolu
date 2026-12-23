@@ -1,244 +1,235 @@
 class_name Ui extends CanvasLayer
-## HUD, dialogue, title and overlays. Full-screen menus live in Menus.
-var root: Control; var hud: Control; var bars: Widgets.Bars; var mini_: Widgets.MiniMap; var party_box: VBoxContainer; var hp: ProgressBar; var hp_lag: ProgressBar; var hp_l: Label; var name_l: Label; var shield_b: ProgressBar; var d_skill: Widgets.Dial; var d_ult: Widgets.Dial; var d_heal: Widgets.Dial; var pips: HBoxContainer; var stam: ProgressBar; var quest_t: Label; var quest_d: RichTextLabel; var quest_box: Control; var prompt_p: PanelContainer; var prompt_l: Label; var toasts: VBoxContainer; var boss_box: Control; var boss_hp: ProgressBar; var boss_po: ProgressBar; var boss_n: Label; var combo_l: Label; var combo_s: Label; var call_l: Label; var reg_box: Control; var reg_a: Label; var reg_b: Label; var clock_l: Label; var chat_box: VBoxContainer; var chat_in: LineEdit; var chat_p: Control; var fade_r: ColorRect; var load_c: Control; var load_b: ProgressBar; var load_l: Label; var dlg: Control; var dlg_n: Label; var dlg_t: RichTextLabel; var dlg_ch: VBoxContainer; var dlg_next: Label; var menus: Menus; var touch: TouchPad; var build_c: Control; var build_l: Label; var ult_c: Control; var speed_l: Label; var raid_b: ProgressBar; var title_c: Control; var fps_l: Label
-var _pt := 0.0; var _region_t := 0.0; signal advance(i: int)
-const TIPS := ["Halkada komşu iki elementi üst üste vurursan zincir tepkisi doğar.", "Düşman altın renginde parladığında karakter değiştir: Karşılama saldırısı dengesini kırar.", "Kusursuz kaçınma zamanı yavaşlatır ve sonraki vuruşunu güçlendirir.", "Döngü halkası dolu bir karakterden komşu elemente geçersen herkes tepkiye girer.", "Makineler direklerden 12 metre içinde olmalı; direkler birbirini 18 metreden görür.", "Sondaja konveyör bağlamazsan cevheri yarı hızda doğrudan depoya yollar.", "Boğaz Köprüsü'nün ötesinde Gümüş Saray, doğu otoyolunun sonunda Kor Üssü var.", "Havada bir kez daha zıpla, üçüncü basışta Anka kanatların açılır.", "Taretlere mühimmat taşıyan bir bant, baskınlarda en iyi dostundur.", "Park etmiş her aracı ödünç alabilirsin. Büro öder."]
-const TOPL := Control.PRESET_TOP_LEFT; const TOPR := Control.PRESET_TOP_RIGHT; const BOTL := Control.PRESET_BOTTOM_LEFT; const BOTR := Control.PRESET_BOTTOM_RIGHT; const TOPC := Control.PRESET_CENTER_TOP; const BOTC := Control.PRESET_CENTER_BOTTOM
-
-func pin(c: Control, preset: int, off: Vector2, s := Vector2.ZERO) -> Control: # anchor to a corner with an offset
-	c.set_anchors_preset(preset); if s != Vector2.ZERO: c.custom_minimum_size = s
-	c.offset_left = off.x; c.offset_top = off.y; c.offset_right = off.x + s.x; c.offset_bottom = off.y + s.y; return c
+## HUD, scene subtitles, title and overlays. Menus live in Menus.
+const AD := {"attack": "Sol tık", "dodge": "Shift", "jump": "Boşluk", "skill": "E", "ult": "Q", "interact": "F", "lock": "Orta tık", "heal": "T", "bike": "X", "build": "B", "map": "M", "menu": "Esc", "swap": "1-4", "chat": "Enter"}
+var root: Control; var hud: Control; var menus: Menus; var touch: TouchPad; var bars: Widgets.Bars; var map: Widgets.MiniMap; var vital: Widgets.Vital; var d_skill: Widgets.Dial; var d_ult: Widgets.Dial; var d_dodge: Widgets.Dial
+var dlg: Control; var dlg_ch: VBoxContainer; var dl_n: Label; var dl_l: ColorRect; var dl_t: RichTextLabel; var dl_a: Label; var dl_b: HBoxContainer; var lb: Array = []; var black: ColorRect; var fl: ColorRect; var lod: Control; var lod_b: ColorRect; var lod_l: Label; var lod_t: Label
+var trk: VBoxContainer; var tr_c: Label; var tr_n: Label; var tr_d: Label; var pr: Control; var pr_l: Label; var pr_k: Label; var toasts: VBoxContainer; var reg: VBoxContainer; var reg_a: Label; var reg_b: Label; var boss_c: Control; var cmb: Label; var brk: Control; var br_t: RichTextLabel; var br_n: Label; var br_f: TextureRect; var tip_p: Control; var tip_l: RichTextLabel; var chat_v: VBoxContainer; var chat_in: LineEdit; var fps: Label
+var auto := false; var scene := false; var _adv := false; var _pick := -1; var _barks := []; var _bt := 0.0; var _tipt := 0.0; var _boss_l := 1.0; var _tc := 0.0; var ttl: Control; var build_c: Control; var build_l: Label; var pw_l: RichTextLabel; var _just := false; var _hist := []
 func _ready() -> void:
-	layer = 5; process_mode = Node.PROCESS_MODE_ALWAYS; root = UiKit.full(Control.new()); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
-	hud = UiKit.full(Control.new()); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(hud); hud.visible = false; _hud(); touch = TouchPad.new(); root.add_child(UiKit.full(touch)); touch.visible = false; _build_ui(); _dialog(); menus = Menus.new(); menus.ui = self; root.add_child(UiKit.full(menus)); menus.visible = false; _load(); fade_r = ColorRect.new(); fade_r.color = Color(0, 0, 0, 0); fade_r.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(fade_r))
-	G.toast.connect(toast); Net.chat.connect(chat_add); Net.status.connect(func(t): note(t))
-func mode_panel() -> bool: return menus.visible or dlg.visible or chat_in.visible
+	layer = 5; process_mode = Node.PROCESS_MODE_ALWAYS; root = Control.new(); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(UiKit.full(root)); _hud(); _over(); menus = Menus.new(); menus.ui = self; root.add_child(UiKit.full(menus)); menus.visible = false; _build_ui(); _scene_ui(); _load_ui()
+	G.toast.connect(func(t, i): toast(t, i)); Net.chat.connect(chat_add); Net.status.connect(func(t): toast(t, "◈")); Inp.mode_changed.connect(_touch_layout); G.changed.connect(func(w): if w in ["quest", "", "items"]: _tracker())
+func pin(c: Control, ax: float, ay: float, off: Rect2) -> Control: # anchor point and a rectangle around it
+	c.anchor_left = ax; c.anchor_right = ax; c.anchor_top = ay; c.anchor_bottom = ay; c.offset_left = off.position.x; c.offset_top = off.position.y; c.offset_right = off.end.x; c.offset_bottom = off.end.y; return c
+static var _tx := {}
+func tex(p: String) -> Texture2D:
+	if not _tx.has(p): _tx[p] = load(p) if ResourceLoader.exists(p) else null
+	return _tx[p]
+func face(id: String) -> Texture2D: return tex("res://assets/ui/face_%s.webp" % id)
+func art(id: String) -> Texture2D: return tex("res://assets/ui/art_%s.webp" % id)
+func pic(t: Texture2D, cover := true) -> TextureRect: var r := TextureRect.new(); r.texture = t; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cover else TextureRect.STRETCH_KEEP_ASPECT_CENTERED; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; return r
+static func fade_tex(a: Color, b: Color, h := false) -> GradientTexture2D: var g := GradientTexture2D.new(); g.width = 64; g.height = 64; g.fill_to = Vector2(1, 0) if h else Vector2(0, 1); g.gradient = Gradient.new(); g.gradient.colors = PackedColorArray([a, b]); return g
 
 # ---------------------------------------------------------------- HUD
 func _hud() -> void:
-	bars = Widgets.Bars.new(); bars.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(UiKit.full(bars))
-	mini_ = Widgets.MiniMap.new(); hud.add_child(pin(mini_, TOPL, Vector2(34, 30), Vector2(196, 196))); mini_.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: open("map"))
-	clock_l = UiKit.shadow(UiKit.label("", 21, UiKit.TXT, "semi")); hud.add_child(pin(clock_l, TOPL, Vector2(62, 236)))
-	quest_box = UiKit.vbox(2); hud.add_child(pin(quest_box, TOPL, Vector2(34, 284), Vector2(380, 0))); var qh := UiKit.hbox(10); quest_box.add_child(qh); var qi := ColorRect.new(); qi.color = UiKit.GOLD; qi.custom_minimum_size = Vector2(4, 26); qh.add_child(qi); quest_t = UiKit.shadow(UiKit.label("", 25, UiKit.GOLD, "head")); qh.add_child(quest_t); quest_d = UiKit.rich("", 21, 380); quest_d.add_theme_constant_override("outline_size", 5); quest_d.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); quest_box.add_child(quest_d)
-	party_box = UiKit.vbox(10); hud.add_child(pin(party_box, Control.PRESET_CENTER_RIGHT, Vector2(-250, -230), Vector2(216, 0)))
-	var c := UiKit.vbox(5); hud.add_child(pin(c, BOTC, Vector2(-230, -112), Vector2(460, 0))); var nh := UiKit.hbox(10); c.add_child(nh); name_l = UiKit.shadow(UiKit.label("", 24, UiKit.TXT, "head")); nh.add_child(name_l); nh.add_child(UiKit.grow()); hp_l = UiKit.shadow(UiKit.label("", 20, UiKit.TXT, "semi")); nh.add_child(hp_l)
-	var st := Control.new(); st.custom_minimum_size = Vector2(460, 14); c.add_child(st); hp_lag = UiKit.bar(Color(1, .82, .6), 14); st.add_child(UiKit.full(hp_lag)); hp = UiKit.bar(Color(.45, .88, .5), 14, Color(0, 0, 0, 0)); st.add_child(UiKit.full(hp)); shield_b = UiKit.bar(Color(.5, .85, 1, .85), 5, Color(0, 0, 0, 0)); st.add_child(shield_b); shield_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); stam = UiKit.bar(Color(1, .8, .35), 4, Color(0, 0, 0, .3)); c.add_child(stam)
-	d_ult = Widgets.Dial.new("anka", 108, "ult", "Q"); hud.add_child(pin(d_ult, BOTR, Vector2(-160, -170), Vector2(108, 108))); d_skill = Widgets.Dial.new("el_isima", 84, "skill", "E"); hud.add_child(pin(d_skill, BOTR, Vector2(-262, -146), Vector2(84, 84))); d_heal = Widgets.Dial.new("heal", 62, "heal", "H"); hud.add_child(pin(d_heal, BOTR, Vector2(-340, -124), Vector2(62, 62)))
-	pips = UiKit.hbox(6); hud.add_child(pin(pips, BOTC, Vector2(-32, -56))); for i in 2: var r := ColorRect.new(); r.custom_minimum_size = Vector2(28, 5); pips.add_child(r)
-	prompt_p = UiKit.panel(Color(.03, .035, .045, .85), 24, 1, 10); hud.add_child(prompt_p); pin(prompt_p, Control.PRESET_CENTER, Vector2(150, 60)); var ph := UiKit.hbox(12); prompt_p.add_child(ph); var key := UiKit.panel(UiKit.GOLD, 6, 0, 4); ph.add_child(key); key.add_child(UiKit.label(" F ", 22, Color(.08, .06, .03), "bold")); prompt_l = UiKit.label("", 24, UiKit.TXT, "semi"); ph.add_child(prompt_l); ph.add_child(UiKit.spacer(6)); prompt_p.visible = false; prompt_p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: Inp.tap("interact"))
-	toasts = UiKit.vbox(6); toasts.alignment = BoxContainer.ALIGNMENT_END; hud.add_child(pin(toasts, BOTL, Vector2(34, -430), Vector2(330, 200))); toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chat_box = UiKit.vbox(2); chat_box.alignment = BoxContainer.ALIGNMENT_END; hud.add_child(pin(chat_box, BOTL, Vector2(34, -210), Vector2(460, 140))); chat_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; chat_in = LineEdit.new(); chat_in.placeholder_text = "Mesaj yaz…  (/dans, /selam, /otur)"; chat_in.max_length = 160; chat_in.add_theme_font_override("font", UiKit.font()); chat_in.add_theme_font_size_override("font_size", 22); chat_in.add_theme_stylebox_override("normal", UiKit.box(UiKit.BG, 4, 1)); hud.add_child(pin(chat_in, BOTL, Vector2(34, -64), Vector2(460, 40))); chat_in.visible = false; chat_in.text_submitted.connect(_chat_send); chat_in.focus_exited.connect(func(): if chat_in.visible: _chat_send(""))
-	boss_box = UiKit.vbox(4); hud.add_child(pin(boss_box, TOPC, Vector2(-370, 44), Vector2(740, 0))); boss_n = UiKit.shadow(UiKit.label("", 30, UiKit.TXT, "title")); boss_n.horizontal_alignment = 1; boss_box.add_child(boss_n); boss_hp = UiKit.bar(Color(.95, .24, .16), 12); boss_box.add_child(boss_hp); boss_po = UiKit.bar(Color(1, .85, .5), 5); boss_box.add_child(boss_po); boss_box.visible = false
-	raid_b = UiKit.bar(Color(.35, .75, 1), 12); hud.add_child(pin(raid_b, TOPC, Vector2(-250, 120), Vector2(500, 12))); raid_b.visible = false
-	combo_l = UiKit.shadow(UiKit.label("", 64, UiKit.GOLD, "bold"), .7, 8); hud.add_child(pin(combo_l, Control.PRESET_CENTER_RIGHT, Vector2(-420, -160))); combo_s = UiKit.shadow(UiKit.label("VURUŞ", 20, UiKit.TXT, "head")); combo_l.add_child(combo_s); combo_s.position = Vector2(2, 66); combo_l.visible = false
-	call_l = UiKit.shadow(UiKit.label("", 40, UiKit.TXT, "head"), .75, 9); call_l.horizontal_alignment = 1; hud.add_child(pin(call_l, TOPC, Vector2(-600, 210), Vector2(1200, 50))); call_l.modulate.a = 0
-	reg_box = UiKit.vbox(-4); hud.add_child(pin(reg_box, TOPC, Vector2(-500, 120), Vector2(1000, 90))); reg_b = UiKit.shadow(UiKit.label("", 20, UiKit.GOLD, "head")); reg_a = UiKit.shadow(UiKit.label("", 54, UiKit.TXT, "title"), .6, 8); for l in [reg_b, reg_a]: l.horizontal_alignment = 1; reg_box.add_child(l)
-	reg_box.modulate.a = 0; speed_l = UiKit.shadow(UiKit.label("", 66, UiKit.TXT, "head"), .6, 8); hud.add_child(pin(speed_l, BOTR, Vector2(-250, -150))); fps_l = UiKit.shadow(UiKit.label("", 16, UiKit.DIM)); hud.add_child(pin(fps_l, TOPR, Vector2(-120, 6)))
-	var tr := UiKit.hbox(12); hud.add_child(pin(tr, TOPR, Vector2(-386, 32), Vector2(350, 52))); tr.alignment = BoxContainer.ALIGNMENT_END
-	for a in [["quest", "quest", "J"], ["bag", "bag", "I"], ["party", "team", "C"], ["gacha", "star", "G"], ["build", "build", "B"], ["menu", "menu", "Esc"]]: var b := Widgets.Dial.new(a[1], 48, a[0], a[2]); b.mouse_filter = Control.MOUSE_FILTER_STOP; tr.add_child(b); b.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == 1: _top(a[0]))
-	_ult_ui()
-func _top(a: String) -> void:
-	if a == "build": Game.inst.fac.toggle()
-	else: open("pause" if a == "menu" else a)
-func _ult_ui() -> void:
-	ult_c = Control.new(); ult_c.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(ult_c)); ult_c.visible = false
-func portrait(id: String) -> Texture2D: var p := "res://assets/ui/face_%s.webp" % G.model(id); return load(p) if ResourceLoader.exists(p) else null
-func art(id: String) -> Texture2D: var p := "res://assets/ui/art_%s.webp" % G.model(id); return load(p) if ResourceLoader.exists(p) else null
-var _cards := []
-func party() -> void:
-	for c in party_box.get_children(): c.queue_free()
-	_cards.clear(); var h := Game.inst.hero
-	for i in h.team.size():
-		var id: String = h.team[i].id; var p := UiKit.panel(Color(.03, .035, .045, .72), 8, 1, 6); p.custom_minimum_size = Vector2(216, 74); party_box.add_child(p); var hb := UiKit.hbox(9); p.add_child(hb); var t := TextureRect.new(); t.texture = portrait(id); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.custom_minimum_size = Vector2(60, 60); t.clip_contents = true; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(t)
-		var v := UiKit.vbox(3); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_child(v); var nh := UiKit.hbox(6); v.add_child(nh); var ic := TextureRect.new(); ic.texture = load("res://assets/ui/i_el_%s.png" % DB.HEROES[id].el); ic.modulate = DB.EL[DB.HEROES[id].el].c; ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.custom_minimum_size = Vector2(18, 18); ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; nh.add_child(ic); nh.add_child(UiKit.label(G.hero_name(id), 20, UiKit.TXT, "semi")); nh.add_child(UiKit.grow()); nh.add_child(UiKit.label(str(i + 1), 18, UiKit.DIM, "bold")); var b := UiKit.bar(Color(.45, .88, .5), 6); v.add_child(b); var cy := UiKit.bar(DB.EL[DB.HEROES[id].el].c, 4); v.add_child(cy); p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: Inp.tap("swap%d" % (i + 1))); _cards.append([p, b, cy, t])
+	hud = Control.new(); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(hud)); hud.visible = false; bars = Widgets.Bars.new(); bars.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(UiKit.full(bars))
+	map = Widgets.MiniMap.new(); map.mouse_filter = Control.MOUSE_FILTER_STOP; hud.add_child(pin(map, 0, 0, Rect2(36, 32, 196, 196))); map.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: open("map"))
+	trk = UiKit.vbox(0); hud.add_child(pin(trk, 0, 0, Rect2(36, 252, 420, 120))); tr_c = UiKit.shadow(UiKit.label("", 17, UiKit.GOLD, "semi")); tr_n = UiKit.shadow(UiKit.label("", 25, UiKit.TXT, "title")); tr_d = UiKit.shadow(UiKit.label("", 21, Color(.92, .9, .86))); tr_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tr_d.custom_minimum_size.x = 400; for l in [tr_c, tr_n, tr_d]: trk.add_child(l)
+	var cards := Control.new(); cards.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(cards, 1, .5, Rect2(-276, -190, 240, 330))); for i in 4: var k := Widgets.Card.new(i); k.position.y = i * 82; cards.add_child(k)
+	vital = Widgets.Vital.new(); vital.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(vital, .5, 1, Rect2(-260, -118, 520, 90)))
+	d_dodge = Widgets.Dial.new("dodge", 66, "dodge", "Shift"); d_skill = Widgets.Dial.new("el_kor", 88, "skill", "E"); d_ult = Widgets.Dial.new("anka", 104, "ult", "Q"); hud.add_child(pin(d_ult, 1, 1, Rect2(-160, -168, 104, 104))); hud.add_child(pin(d_skill, 1, 1, Rect2(-272, -148, 88, 88))); hud.add_child(pin(d_dodge, 1, 1, Rect2(-360, -126, 66, 66)))
+	pr = PanelContainer.new(); pr.add_theme_stylebox_override("panel", UiKit.box(Color(.03, .028, .04, .84), 2, 1, UiKit.LINE, 8)); hud.add_child(pin(pr, .5, .5, Rect2(150, 60, 10, 10))); var h := UiKit.hbox(12); pr.add_child(h); pr_k = UiKit.label("F", 21, Color(.06, .05, .05), "bold"); var kb := PanelContainer.new(); kb.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, 2, 0, UiKit.GOLD, 0)); kb.custom_minimum_size = Vector2(30, 30); pr_k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; pr_k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; kb.add_child(pr_k); h.add_child(kb); pr_l = UiKit.label("", 24, UiKit.TXT, "semi"); h.add_child(pr_l); h.add_child(UiKit.spacer(6)); pr.mouse_filter = Control.MOUSE_FILTER_STOP; pr.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: Inp.tap("interact")); pr.visible = false
+	boss_c = Control.new(); boss_c.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(boss_c, .5, 0, Rect2(-400, 40, 800, 80))); boss_c.draw.connect(_draw_boss); boss_c.visible = false
+	cmb = UiKit.shadow(UiKit.label("", 60, UiKit.TXT, "bold")); cmb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(pin(cmb, 1, .5, Rect2(-560, -150, 230, 80))); cmb.modulate.a = 0.0
+	toasts = UiKit.vbox(6); toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(toasts, 1, 0, Rect2(-420, 90, 384, 300)))
+	brk = Control.new(); brk.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(pin(brk, .5, 1, Rect2(-430, -262, 860, 110))); var bg := TextureRect.new(); bg.texture = fade_tex(Color(.02, .018, .03, .82), Color(.02, .018, .03, 0), true); bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; brk.add_child(UiKit.full(bg)); br_f = pic(null); br_f.position = Vector2(10, 8); br_f.size = Vector2(94, 94); br_f.clip_contents = true; brk.add_child(br_f); br_n = UiKit.label("", 21, UiKit.GOLD, "semi"); br_n.position = Vector2(124, 10); brk.add_child(br_n); br_t = UiKit.rich("", 25, 700); br_t.position = Vector2(124, 38); br_t.size = Vector2(700, 70); brk.add_child(br_t); brk.visible = false
+	tip_p = UiKit.panel(Color(.03, .028, .04, .86), 2, 1, 16); hud.add_child(pin(tip_p, 0, .5, Rect2(36, 10, 400, 10))); tip_l = UiKit.rich("", 23, 380); tip_p.add_child(tip_l); tip_p.visible = false
+	chat_v = UiKit.vbox(2); chat_v.alignment = BoxContainer.ALIGNMENT_END; chat_v.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(chat_v, 0, 1, Rect2(36, -330, 460, 200))); chat_in = LineEdit.new(); chat_in.placeholder_text = "Mesaj yaz, Enter ile gönder"; chat_in.max_length = 120; chat_in.add_theme_font_override("font", UiKit.font()); chat_in.add_theme_font_size_override("font_size", 22); chat_in.add_theme_stylebox_override("normal", UiKit.box(UiKit.BG2, 2, 1, UiKit.LINE, 8)); hud.add_child(pin(chat_in, 0, 1, Rect2(36, -120, 460, 44))); chat_in.visible = false; chat_in.text_submitted.connect(_chat_send)
+	fps = UiKit.shadow(UiKit.label("", 17, UiKit.DIM)); hud.add_child(pin(fps, 1, 1, Rect2(-120, -30, 110, 24))); fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	touch = TouchPad.new(); hud.add_child(UiKit.full(touch)); touch.visible = false
+	var tb := UiKit.hbox(8); tb.alignment = BoxContainer.ALIGNMENT_END; tb.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(tb, 1, 0, Rect2(-500, 28, 464, 48))); for a in [["globe", "online"], ["star", "gacha"], ["quest", "quest"], ["bag", "bag"], ["team", "party"], ["menu", "pause"]]: tb.add_child(_icon_btn(a[0], func(): open(a[1])))
+func _icon_btn(i: String, cb: Callable, s := 46.0) -> Button:
+	var b := Button.new(); b.icon = tex("res://assets/ui/i_%s.png" % i); b.expand_icon = true; b.custom_minimum_size = Vector2(s, s); b.focus_mode = Control.FOCUS_NONE; for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, UiKit.box(Color(.03, .028, .04, .55 if st == "normal" else .9), 2, 1, UiKit.LINE if st == "normal" else UiKit.GOLD, 9))
+	b.pressed.connect(func(): Sfx.play("ui_click"); cb.call()); return b
+func _draw_boss() -> void:
+	var e := Game.inst.boss; if e == null or not is_instance_valid(e): return
+	var w := 800.0; var k := clampf(e.hp / e.mhp, 0, 1); _boss_l = move_toward(_boss_l, k, .004) if _boss_l > k else k
+	Widgets.txt(boss_c, Vector2(400, 20), e.d.n, 29, UiKit.TXT, "title", 1); if e.d.has("sub"): Widgets.txt(boss_c, Vector2(400, 70), e.d.sub, 18, UiKit.DIM, "reg", 1)
+	boss_c.draw_rect(Rect2(0, 32, w, 12), Color(0, 0, 0, .6)); boss_c.draw_rect(Rect2(0, 32, w * _boss_l, 12), Color(1, .8, .5, .8)); boss_c.draw_rect(Rect2(0, 32, w * k, 12), Color(.92, .16, .08)); boss_c.draw_rect(Rect2(0, 32, w * k, 4), Color(1, .5, .3, .5)); for i in [.33, .66]: boss_c.draw_rect(Rect2(w * i - 1, 32, 2, 12), Color(0, 0, 0, .7))
+	boss_c.draw_rect(Rect2(150, 48, 500, 4), Color(0, 0, 0, .6)); boss_c.draw_rect(Rect2(150, 48, 500 * clampf(e.poise / e.mpoise, 0, 1), 4), Color(1, .86, .5) if not e.broken() else Color(.45, .85, 1)); Widgets.dia(boss_c, Vector2(-14, 38), 9, Color(.92, .16, .08)); Widgets.dia(boss_c, Vector2(814, 38), 9, Color(.92, .16, .08)); if e.aura != "": Widgets.dia(boss_c, Vector2(400, 88), 7, DB.EL[e.aura].c)
+func _over() -> void:
+	reg = UiKit.vbox(2); reg.alignment = BoxContainer.ALIGNMENT_CENTER; reg.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(pin(reg, .5, .24, Rect2(-600, -70, 1200, 150))); reg_b = UiKit.shadow(UiKit.label("", 25, UiKit.GOLD, "semi")); reg_a = UiKit.shadow(UiKit.label("", 74, UiKit.TXT, "title"), .6, 10); for l in [reg_a, reg_b]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; reg.add_child(l)
+	reg.modulate.a = 0.0; reg.draw.connect(func(): var y := 104.0; reg.draw_line(Vector2(300, y), Vector2(560, y), Color(1, .86, .66, .5), 1.4, true); reg.draw_line(Vector2(640, y), Vector2(900, y), Color(1, .86, .66, .5), 1.4, true); Widgets.dia(reg, Vector2(600, y), 6, UiKit.GOLD))
 func play_hud() -> void:
-	hud.visible = true; party(); Game.inst.hero.swapped.connect(func(_i): _swapped()); G.changed.connect(func(w): if w == "party": party(); _swapped()); _swapped(); touch.visible = Inp.touch
-	_touch_layout(); if not Inp.mode_changed.is_connected(_touch_layout): Inp.mode_changed.connect(_touch_layout)
+	hud.visible = not scene; _touch_layout(); _tracker()
+	if ttl: ttl.queue_free(); ttl = null
 func _touch_layout() -> void:
-	var on := Inp.touch; for c in [d_ult, d_skill, d_heal]: c.visible = not on; c.queue_redraw()
-	party_box.offset_left = -236 if on else -250; party_box.offset_top = -330 if on else -230; party_box.scale = Vector2.ONE * (.82 if on else 1.0); toasts.offset_top = -590 if on else -430; toasts.offset_bottom = toasts.offset_top + 200
-	pin(chat_box, BOTL, Vector2(430, -230) if on else Vector2(34, -210), Vector2(460, 140))
-	if on: pin(chat_in, Control.PRESET_CENTER_TOP, Vector2(-330, 24), Vector2(660, 54))
-	else: pin(chat_in, BOTL, Vector2(34, -64), Vector2(460, 40))
-func open_chat() -> void: chat_in.visible = true; chat_in.grab_focus(); Inp.blocked = true; Inp.capture(false)
-## Android's back gesture behaves like Esc: closes a page or opens the pause menu.
-func _notification(w: int) -> void:
-	if w != NOTIFICATION_WM_GO_BACK_REQUEST: return
-	if chat_in.visible: _chat_send("")
-	elif Game.inst and Game.inst.ready_: Input.action_press("menu"); await get_tree().process_frame; await get_tree().process_frame; Input.action_release("menu")
-	elif menus.visible: menus.close()
-	else: get_tree().quit()
-func _swapped() -> void: var id: String = Game.inst.hero.me.id; var c: Color = DB.EL[DB.HEROES[id].el].c; for d in [d_skill, touch.skill]: d.icon = load("res://assets/ui/i_el_%s.png" % DB.HEROES[id].el); d.col = c; d_ult.col = c; touch.ult.col = c; if _cards.size() != Game.inst.hero.team.size(): party()
+	var t := Inp.touch; touch.visible = t; for d in [d_skill, d_ult, d_dodge]: d.visible = not t
+	vital.scale = Vector2.ONE * (.86 if t else 1.0); pr_k.text = "F" if not t else "☝"
+func _busy() -> bool: return menus.visible or scene or chat_in.visible or (Game.inst.fac != null and Game.inst.fac.mode)
 func _process(dt: float) -> void:
-	var g := Game.inst; if g == null or not g.ready_ or g.hero == null: return
-	var h := g.hero; var m: Dictionary = h.me; hud.visible = not g.fac.mode and not g.cam.cine and not menus.visible and not dlg.visible; touch.visible = Inp.touch and hud.visible and not Inp.blocked
-	hp.value = m.hp / m.mhp; hp_lag.value = lerpf(hp_lag.value, hp.value, 1.0 - exp(-3.0 * dt)) if hp_lag.value > hp.value else hp.value; hp_l.text = "%d / %d" % [int(m.hp), int(m.mhp)]; name_l.text = "%s   Sv.%d" % [G.hero_name(m.id), int(G.s.own[m.id].lv)]; shield_b.visible = h.shield > 0; shield_b.value = h.shield / m.mhp / .45; stam.value = h.stam / 100.0; stam.modulate.a = 0.0 if h.stam > 99 else 1.0; bars.low = 1.0 if hp.value < .28 and h.st != "dead" else 0.0
-	(hp.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(.45, .88, .5) if hp.value > .3 else Color(1, .35, .25)
-	for d in [d_skill, touch.skill]: d.cd = m.cd; d.cdmax = DB.HEROES[m.id].skill[8]
-	for d in [d_ult, touch.ult]: d.ring = m.en / 100.0
-	for i in 2: pips.get_child(i).color = Color(1, 1, 1, .9) if i < h.dodges else Color(1, 1, 1, .2)
-	for i in mini(_cards.size(), h.team.size()): var k: Array = _cards[i]; var t: Dictionary = h.team[i]; k[1].value = t.hp / t.mhp; k[2].value = t.cyc / 100.0; k[0].position.x = lerpf(k[0].position.x, -18.0 if i == h.cur else 0.0, .2); k[3].modulate = Color(1, 1, 1) if t.hp > 0 else Color(.35, .3, .3); k[2].modulate = Color(1.6, 1.6, 1.6) if t.cyc >= 100 and fmod(Time.get_ticks_msec() * .004, 2) < 1 else Color.WHITE
-	var hr: float = World.inst.hour; clock_l.text = "%02d:%02d   %s" % [int(hr), int(fmod(hr, 1.0) * 60), "Yağmurlu" if World.inst.rain > .4 else "Gece" if World.inst.night > .5 else "Açık"]
-	_pt -= dt
-	if _pt < 0:
-		_pt = .25; if g.jobs.job == "": _tracker()
-		fps_l.text = "%d FPS" % Engine.get_frames_per_second() if G.set_.get("fps_show", false) else ""
-	var b: Enemy = g.boss if g.boss and is_instance_valid(g.boss) and g.boss.alive() and g.boss.global_position.distance_to(h.global_position) < 85 else null; boss_box.visible = b != null
-	if b: boss_n.text = "%s   Sv.%d" % [b.d.n, b.lv]; boss_hp.value = lerpf(boss_hp.value, b.hp / b.mhp, .2); boss_po.value = clampf(b.poise / b.mpoise, 0, 1); boss_po.modulate = Color(.4, .8, 1) if b.broken() else Color.WHITE
-	raid_b.visible = g.core.on; if g.core.on: raid_b.value = g.core.hp / g.core.mhp
-	var v: Vehicle = h.vehicle; speed_l.visible = v != null; for d in [d_ult, d_skill, d_heal]: d.visible = v == null and not Inp.touch
-	if v: speed_l.text = "%d km/s  " % int(absf(v.sp) * 3.6); stam.value = v.nitro / 100.0; stam.modulate.a = 1.0
-	if not Inp.blocked: _keys(g)
-	elif Input.is_action_just_pressed("menu") and not _just:
-		if g.fac.mode: g.fac.close()
-		elif chat_in.visible: _chat_send("")
-		elif menus.visible: menus.close()
-	_just = false
-var _just := false
+	var g := Game.inst; if g == null or not g.ready_ or g.hero == null or g.hero.team.is_empty(): return
+	var m := g.hero.me; var c: Color = DB.EL[m.el].c; for a in [[d_skill, d_ult], [touch.skill, touch.ult]]: if a[0]: a[0].cd = m.scd; a[0].cdmax = DB.HEROES[m.id].cd; a[0].col = c; a[0].icon = tex("res://assets/ui/i_el_%s.png" % m.el); a[1].ring = m.en / 100.0; a[1].col = c
+	if g.boss != null and is_instance_valid(g.boss) and g.boss.alive() and g.boss.global_position.distance_to(g.focus_pos()) < 90.0: boss_c.visible = true; boss_c.queue_redraw()
+	else: boss_c.visible = false
+	_tc -= dt; if _tc < 0.0: _tc = .4; _tracker(); fps.text = "%d fps" % Engine.get_frames_per_second() if G.set_.get("fps_show", false) else ""
+	var ck: bool = g.cam.cine and g.hero.st == "ult"; var ha := move_toward(hud.modulate.a, 0.0 if ck else 1.0, dt * (9.0 if ck else 5.0)); if ha != hud.modulate.a: hud.modulate.a = ha
+	_bark_tick(dt); if _tipt > 0.0: _tipt -= dt; if _tipt <= 0.0: var tw := create_tween(); tw.tween_property(tip_p, "modulate:a", 0.0, .4); tw.tween_callback(func(): tip_p.visible = _tipt > 0.0)
+	_keys(g)
 func _keys(g: Game) -> void:
-	for a in ["map", "bag", "quest", "party", "gacha"]: if Inp.just(a): open(a); return
-	if Inp.just("menu"): open("pause")
-	elif Inp.just("build"): g.fac.toggle()
-	elif Inp.just("chat"): open_chat()
-	elif Inp.just("photo"): photo()
-func photo() -> void:
-	hud.visible = false; await get_tree().process_frame; await RenderingServer.frame_post_draw; var d := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES) if not OS.has_feature("mobile") else "user://"; var p := d.path_join("anka_%d.png" % int(Time.get_unix_time_from_system())); get_viewport().get_texture().get_image().save_png(p); hud.visible = true; note("Fotoğraf kaydedildi: " + p); Sfx.play("photo")
+	if _just: _just = false; return
+	if scene or chat_in.visible or menus.visible or g.fac and g.fac.mode or Inp.blocked: return
+	for a in [["menu", "pause"], ["map", "map"], ["party", "party"], ["bag", "bag"], ["quest", "quest"]]: if InputMap.has_action(a[0]) and Inp.just(a[0]): open(a[1]); return
+	if Inp.just("chat"): if Net.online: chat_in.visible = true; chat_in.grab_focus(); Inp.blocked = true; Inp.capture(false)
+	if g.fac and InputMap.has_action("build") and Inp.just("build"): g.fac.toggle(); _just = true
 func _tracker() -> void:
-	var g := Game.inst; var q := g.story.track(); quest_box.visible = q.size() > 0 and not g.fac.mode
-	if q.size(): quest_t.text = q[0]; quest_d.text = q[1]
-	var mk = g.story.marker(); bars.marker = mk if not World.inst.ote_env else null; bars.mk = q[0] if q.size() else ""
-func prompt(x: Variant) -> void: prompt_p.visible = x != null; if x != null: prompt_l.text = x.t
+	var g := Game.inst; if g == null or g.story == null: trk.visible = false; return
+	var t: Array = g.story.track(); trk.visible = t.size() > 0; if t.size(): tr_c.text = String(t[2]).to_upper(); tr_n.text = t[0]; tr_d.text = "◆  " + t[1]
+func prompt(x: Variant) -> void: pr.visible = x != null and not scene; if x != null: pr_l.text = x.t
 func toast(t: String, icon := "") -> void:
-	if toasts == null or not hud.is_inside_tree(): return
-	if toasts.get_child_count() > 4: var old := toasts.get_child(0); toasts.remove_child(old); old.queue_free()
-	var p := UiKit.panel(Color(.03, .035, .045, .78), 6, 0, 8); p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; var h := UiKit.hbox(10); p.add_child(h); if icon != "": h.add_child(UiKit.label(icon, 22, UiKit.GOLD, "bold"))
-	h.add_child(UiKit.label(t, 21, UiKit.TXT, "semi")); toasts.add_child(p); p.modulate.a = 0; var tw := p.create_tween(); tw.tween_property(p, "modulate:a", 1.0, .15); tw.tween_interval(3.4); tw.tween_property(p, "modulate:a", 0.0, .5); tw.tween_callback(p.queue_free)
-func note(t: String) -> void: toast(t, "")
+	if toasts.get_child_count() > 4: toasts.get_child(0).queue_free()
+	var p := PanelContainer.new(); var s := UiKit.box(Color(.03, .028, .04, .80), 0, 0, UiKit.LINE, 8); s.border_width_right = 3; s.border_color = UiKit.GOLD; p.add_theme_stylebox_override("panel", s); p.size_flags_horizontal = Control.SIZE_SHRINK_END; p.add_child(UiKit.label(("%s  " % icon if icon != "" else "") + t, 21)); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; toasts.add_child(p); p.modulate.a = 0.0; var tw := p.create_tween().set_ignore_time_scale(true); tw.tween_property(p, "modulate:a", 1.0, .15); tw.tween_interval(3.0); tw.tween_property(p, "modulate:a", 0.0, .4); tw.tween_callback(p.queue_free)
+func note(t: String) -> void: toast(t)
 func callout(t: String, el := "isima") -> void:
-	call_l.text = t; call_l.add_theme_color_override("font_color", DB.EL.get(el, DB.EL.isima).c.lightened(.35)); call_l.pivot_offset = call_l.size * .5; var tw := call_l.create_tween().set_parallel(); call_l.modulate.a = 1; call_l.scale = Vector2(1.3, 1.3); tw.tween_property(call_l, "scale", Vector2.ONE, .18).set_ease(Tween.EASE_OUT); tw.chain().tween_property(call_l, "modulate:a", 0.0, .5).set_delay(1.3)
-func region(a: String, b: String) -> void: if reg_a.text == a: return; reg_a.text = a; reg_b.text = b; var tw := reg_box.create_tween(); tw.tween_property(reg_box, "modulate:a", 1.0, .6); tw.tween_interval(2.2); tw.tween_property(reg_box, "modulate:a", 0.0, .8)
+	var l := UiKit.shadow(UiKit.label(t, 38, DB.EL[el].c.lerp(Color.WHITE, .45), "title"), .7, 8); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; root.add_child(pin(l, .5, .32, Rect2(-600, 60, 1200, 60))); l.modulate.a = 0.0; var tw := l.create_tween().set_ignore_time_scale(true); tw.tween_property(l, "modulate:a", 1.0, .18); tw.tween_interval(1.7); tw.tween_property(l, "modulate:a", 0.0, .5); tw.tween_callback(l.queue_free)
+var _rt: Tween
+func _title(a: String, b: String, hold := 2.4) -> void:
+	reg_a.text = a; reg_b.text = b; reg.queue_redraw(); if _rt: _rt.kill()
+	reg.modulate.a = 0.0; reg.scale = Vector2(1.06, 1.06); reg.pivot_offset = Vector2(600, 75); _rt = create_tween().set_ignore_time_scale(true); _rt.tween_property(reg, "modulate:a", 1.0, .6); _rt.parallel().tween_property(reg, "scale", Vector2.ONE, 1.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); _rt.tween_interval(hold); _rt.tween_property(reg, "modulate:a", 0.0, .8)
+func region(a: String, b: String) -> void: if not scene and (_rt == null or not _rt.is_running()): _title(a, b, 1.8)
+func chapter(ch: String, n: String) -> void: Sfx.play("quest", -4.0); _title(n, ch.to_upper(), 3.0)
+func quest_done(n: String, main: bool) -> void: _title(n, "BÖLÜM TAMAMLANDI" if main else "HİKÂYE TAMAMLANDI", 1.9)
 func combo(n: int) -> void:
-	combo_l.visible = n > 2; combo_l.text = str(n); if n > 2: combo_l.scale = Vector2(1.25, 1.25); combo_l.create_tween().tween_property(combo_l, "scale", Vector2.ONE, .12)
-func damaged(_a: float) -> void: bars.hurt = 1.0; Fx.pulse("hurt", .8)
-func on_kill(e: Enemy) -> void: if e.boss: callout(e.d.n + " YENİLDİ", "isima"); Sfx.play("quest")
-func boss_intro(e: Enemy) -> void: boss_hp.value = 0; region(e.d.n, "TEHLİKE")
-func ult_show(id: String, n: String) -> void: # diagonal cut-in
-	for c in ult_c.get_children(): c.queue_free()
-	ult_c.visible = true; var c: Color = DB.EL[DB.HEROES[id].el].c; var vs := ult_c.get_viewport_rect().size; var pg := Polygon2D.new(); pg.color = Color(c.r * .25, c.g * .25, c.b * .25, .75); pg.polygon = PackedVector2Array([Vector2(-900, vs.y * .60), Vector2(vs.x * .62, vs.y * .60), Vector2(vs.x * .55, vs.y * .80), Vector2(-900, vs.y * .80)]); ult_c.add_child(pg); var ln := Polygon2D.new(); ln.color = c; ln.polygon = PackedVector2Array([Vector2(-900, vs.y * .795), Vector2(vs.x * .60, vs.y * .795), Vector2(vs.x * .597, vs.y * .805), Vector2(-900, vs.y * .805)]); ult_c.add_child(ln)
-	var l := UiKit.shadow(UiKit.label(n, 68, Color(1, 1, 1), "head"), .6, 10); l.position = Vector2(vs.x * .06, vs.y * .665); ult_c.add_child(l); var s := UiKit.label("%s  ·  %s" % [G.hero_name(id).to_upper(), DB.HEROES[id].t.to_upper()], 26, c.lightened(.4), "head"); s.position = Vector2(vs.x * .062, vs.y * .625); ult_c.add_child(s)
-	ult_c.position.x = -vs.x * .5; ult_c.modulate.a = 1; var tw := ult_c.create_tween().set_ignore_time_scale(true); tw.tween_property(ult_c, "position:x", 0.0, .18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); tw.tween_interval(.75); tw.tween_property(ult_c, "modulate:a", 0.0, .2); tw.tween_callback(func(): ult_c.visible = false)
-var _bub: Label3D
-func bubble(n: Node3D, t: String) -> void:
-	if _bub and is_instance_valid(_bub): _bub.queue_free()
-	_bub = Label3D.new(); _bub.text = t; _bub.font = UiKit.font("semi"); _bub.font_size = 40; _bub.width = 520; _bub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _bub.outline_size = 14; _bub.pixel_size = .0036; _bub.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _bub.position.y = 2.25; n.add_child(_bub); var tw := _bub.create_tween(); tw.tween_interval(4.6); tw.tween_property(_bub, "modulate:a", 0.0, .4); tw.tween_callback(_bub.queue_free)
+	if n < 3:
+		if cmb.modulate.a > 0.0: create_tween().tween_property(cmb, "modulate:a", 0.0, .25)
+	else: cmb.text = "%d" % n; cmb.modulate = Color(1, 1, 1, 1).lerp(Color(1, .6, .25), clampf(n / 60.0, 0, 1)); cmb.pivot_offset = Vector2(230, 40); cmb.scale = Vector2(1.22, 1.22); create_tween().set_ignore_time_scale(true).tween_property(cmb, "scale", Vector2.ONE, .16)
+func damaged(_a: float) -> void: bars.hurt = 1.0; Fx.pulse("hurt", .7)
+func on_kill(e: Enemy) -> void: if e.boss: _title(e.d.n, "SUSTU", 2.0); Sfx.play("quest")
+func boss_intro(e: Enemy) -> void: _boss_l = 1.0; if not scene: _title(e.d.n, String(e.d.get("sub", "")), 1.9)
+func ult_show(id: String, n: String) -> void:
+	var c: Color = DB.EL[DB.HEROES[id].el].c; var k := Control.new(); k.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(k)); var sz := root.size
+	var st := {"t": 0.0}; var a := art(id); k.draw.connect(func():
+		var t: float = st.t; var e := 1.0 - pow(1.0 - clampf(t / .22, 0, 1), 3.0); var o := clampf((1.05 - t) / .25, 0, 1); var y := sz.y * .5; var hh := 190.0 * e * o + 2.0; var sk := 130.0
+		k.draw_colored_polygon(PackedVector2Array([Vector2(-20, y - hh + sk * .5), Vector2(sz.x + 20, y - hh - sk * .5), Vector2(sz.x + 20, y + hh - sk * .5), Vector2(-20, y + hh + sk * .5)]), Color(c.r * .10, c.g * .08, c.b * .12, .86 * o))
+		for s in [-1.0, 1.0]: k.draw_line(Vector2(-20, y + s * hh + sk * .5), Vector2(sz.x + 20, y + s * hh - sk * .5), Color(c, o), 5.0, true)
+		if a and hh > 6.0: var x := sz.x * .30 + 70.0 * (1.0 - e) - t * 40.0; var q := PackedVector2Array(); var u := PackedVector2Array(); for v in [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]: var px: float = x - 330.0 + 660.0 * v[0]; q.append(Vector2(px, y + (-hh if v[1] == 0.0 else hh) + sk * .5 - sk * (px / sz.x))); u.append(Vector2(v[0], .30 + (v[1] - .5) * .40 * hh / 190.0 - (sk * (v[0] - .5) * 660.0 / sz.x) / 950.0)); if v[1] == 1.0 and v[0] == 0.0: k.draw_polygon(q, PackedColorArray([Color(1, 1, 1, o)]), u, a)
+		Widgets.txt(k, Vector2(sz.x * .66 - 60.0 * t, y + 6), n, 92, Color(1, 1, 1, o), "title", 1, 12); Widgets.txt(k, Vector2(sz.x * .66 - 60.0 * t, y + 52), "%s  ·  %s" % [G.hero_name(id), DB.HEROES[id].t], 25, Color(c.lerp(Color.WHITE, .4), o), "semi", 1))
+	var tw := k.create_tween().set_ignore_time_scale(true); tw.tween_method(func(v: float): st.t = v; k.queue_redraw(), 0.0, 1.05, 1.05); tw.tween_callback(k.queue_free)
+## A line spoken while the player keeps control.
+func bark(who: String, t: String) -> void: _barks.append([who, t])
+func _bark_tick(dt: float) -> void:
+	if _bt > 0.0:
+		_bt -= dt; if _bt < .3: brk.modulate.a = maxf(0.0, _bt / .3)
+		if _bt <= 0.0: brk.visible = false
+	elif _barks.size() and not scene and not menus.visible: var b: Array = _barks.pop_front(); br_n.text = Quests.name_of(b[0]); br_n.add_theme_color_override("font_color", Quests.col_of(b[0]).lerp(Color.WHITE, .25)); br_t.text = b[1]; br_f.texture = face(b[0]); br_f.visible = br_f.texture != null; brk.visible = true; brk.modulate.a = 1.0; _bt = 2.4 + String(b[1]).length() * .055; _hist.append(b)
+	if scene: brk.visible = false; _bt = minf(_bt, 0.0)
+func tip(t: String) -> void:
+	for a in AD: t = t.replace("{%s}" % a, "[color=#ffcf86][b]%s[/b][/color]" % (AD[a] if not Inp.touch else {"attack": "Kılıç", "dodge": "Kaçış", "jump": "Zıpla", "skill": "Yetenek", "ult": "Nihai", "interact": "El", "swap": "Sağdaki portreler", "bike": "Motor", "build": "İnşa"}.get(a, a)))
+	tip_l.text = t; tip_p.visible = true; tip_p.modulate.a = 1.0; tip_p.size = Vector2.ZERO; _tipt = 11.0
+func joined(id: String) -> void:
+	var c := ColorRect.new(); c.color = Color(.015, .012, .02, .94); root.add_child(UiKit.full(c)); var d: Dictionary = DB.HEROES[id]; var col: Color = d.col; var a := pic(art(id), false); c.add_child(a); a.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); a.anchor_left = .04; a.anchor_right = .52; a.offset_top = 20
+	var v := UiKit.vbox(6); c.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.anchor_left = .54; v.anchor_right = .94; v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(UiKit.label("YOLA KATILDI", 26, UiKit.GOLD, "semi")); v.add_child(UiKit.label(d.n, 120, UiKit.TXT, "title")); v.add_child(UiKit.label("%s   ·   %s   ·   %s" % [d.t, d.race, DB.EL[d.el].n], 28, col.lerp(Color.WHITE, .35), "semi")); v.add_child(UiKit.spacer(0, 18)); v.add_child(UiKit.rich("[b]%s[/b]   %s" % [d.mech, d.tip], 26, 680)); v.add_child(UiKit.rich("[b]%s[/b]   %s" % [d.hold, d.holdd], 23, 680)); v.add_child(UiKit.rich("[b]%s[/b]   %s" % [d.skill, d.skilld], 23, 680))
+	Sfx.play("join"); c.modulate.a = 0.0; var tw := c.create_tween().set_ignore_time_scale(true); tw.tween_property(c, "modulate:a", 1.0, .3); tw.tween_interval(4.2 if not Inp.bot else .1); tw.tween_property(c, "modulate:a", 0.0, .5); tw.tween_callback(c.queue_free); c.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: c.queue_free())
 
-# ---------------------------------------------------------------- chat, fades, loading
+# ---------------------------------------------------------------- scenes
+func _scene_ui() -> void:
+	for i in 2: var r := ColorRect.new(); r.color = Color.BLACK; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(r); r.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); lb.append(r)
+	dlg = Control.new(); dlg.mouse_filter = Control.MOUSE_FILTER_IGNORE; var g := TextureRect.new(); g.texture = fade_tex(Color(0, 0, 0, 0), Color(0, 0, 0, .82)); g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; g.mouse_filter = Control.MOUSE_FILTER_IGNORE; dlg.add_child(g); g.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); g.offset_top = -430
+	black = ColorRect.new(); black.color = Color(0, 0, 0, 0); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(black)); root.add_child(UiKit.full(dlg)); fl = ColorRect.new(); fl.color = Color(1, .9, .75, 0); fl.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(fl))
+	dl_n = UiKit.shadow(UiKit.label("", 32, UiKit.TXT, "title")); dl_n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; dlg.add_child(pin(dl_n, .5, 1, Rect2(-500, -246, 1000, 44))); dl_l = ColorRect.new(); dl_l.mouse_filter = Control.MOUSE_FILTER_IGNORE; dlg.add_child(pin(dl_l, .5, 1, Rect2(-60, -198, 120, 2)))
+	dl_t = UiKit.rich("", 31, 1180); dl_t.fit_content = false; dl_t.add_theme_constant_override("outline_size", 6); dl_t.add_theme_color_override("font_outline_color", Color(0, 0, 0, .6)); dlg.add_child(pin(dl_t, .5, 1, Rect2(-590, -182, 1180, 120))); dl_a = UiKit.label("▼", 20, UiKit.GOLD, "bold"); dlg.add_child(pin(dl_a, .5, 1, Rect2(-10, -58, 20, 26)))
+	dlg_ch = UiKit.vbox(12); dlg.add_child(pin(dlg_ch, .5, .5, Rect2(-420, -60, 840, 260))); dlg.visible = false
+	dl_b = UiKit.hbox(10); dl_b.alignment = BoxContainer.ALIGNMENT_END; root.add_child(pin(dl_b, 1, 0, Rect2(-560, 24, 520, 44))); dl_b.visible = false; var ab: Button = UiKit.button("Otomatik", func(): pass, 20, "ghost"); ab.pressed.connect(func(): auto = not auto; ab.text = "Otomatik ▸" if auto else "Otomatik"); dl_b.add_child(ab); dl_b.add_child(UiKit.button("Atla ▸▸", func(): if Game.inst.story: Game.inst.story.stage.skip = true; _adv = true, 20, "ghost"))
+func scene_mode(on: bool) -> void:
+	scene = on; hud.visible = not on; dl_b.visible = on; prompt(null)
+	if on: menus.visible = false; lod.visible = false
+	Inp.capture(not on); var h := 92.0 if on else 0.0; var tw := create_tween().set_parallel().set_ignore_time_scale(true); tw.tween_property(lb[0], "offset_bottom", h, .5); tw.tween_property(lb[1], "offset_top", -h, .5)
+	if on: _title("", "", 0.0); reg.modulate.a = 0.0
+func blackout(on: bool, t := .4) -> void:
+	if Inp.bot: t = minf(t, .02)
+	black.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE; black.color = Color(0, 0, 0, black.color.a); var tw := create_tween().set_ignore_time_scale(true); tw.tween_property(black, "color:a", 1.0 if on else 0.0, maxf(t, .01)); await tw.finished
+func flash() -> void: fl.color.a = .9 if G.set_.get("flash", true) else .3; create_tween().set_ignore_time_scale(true).tween_property(fl, "color:a", 0.0, .9)
+func say(who: String, t: String, st: Stage) -> void:
+	dlg.visible = true; var nar := who == "N"; dl_n.text = Quests.name_of(who); var c := Quests.col_of(who); dl_n.add_theme_color_override("font_color", c.lerp(Color.WHITE, .35)); dl_l.visible = not nar; dl_l.color = Color(c, .9); dl_t.text = "[center]%s[/center]" % (t if not nar else "[i][color=#d9cdbb]%s[/color][/i]" % t); dl_t.visible_characters = 0; dl_a.visible = false; _adv = false; _hist.append([who, t]); if _hist.size() > 80: _hist.pop_front()
+	var n := dl_t.get_total_character_count(); var k := 0.0; var fast := Inp.bot and not Game.inst.args.has("watch")
+	while k < n and not _adv and not st.skip and not fast: await get_tree().process_frame; k += get_process_delta_time() / maxf(Engine.time_scale, .01) * 46.0; dl_t.visible_characters = int(k)
+	dl_t.visible_characters = -1; dl_a.visible = true; _adv = false; var w := 0.0; var au := 1.3 + t.length() * .042
+	while not _adv and not st.skip and not fast: await get_tree().process_frame; w += get_process_delta_time(); dl_a.modulate.a = .55 + .45 * sin(w * 5.0); if (auto or Game.inst.args.has("watch")) and w > au: break
+	if fast:
+		if Game.inst.bot and Game.inst.bot.has_method("line"): await Game.inst.bot.line(who, t)
+		else: await get_tree().process_frame
+	dl_a.visible = false
+func say_hide() -> void: dlg.visible = false
+func choose(o: Array) -> int:
+	dlg.visible = true; dl_a.visible = false; _pick = -1; dl_b.visible = false; Inp.capture(false)
+	for i in o.size():
+		var b := UiKit.button("%d    %s" % [i + 1, o[i]], func(): _pick = i, 27, "norm"); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 62; dlg_ch.add_child(b); b.modulate.a = 0.0; b.create_tween().tween_property(b, "modulate:a", 1.0, .3).set_delay(i * .1)
+	if Inp.bot: await get_tree().create_timer(.05).timeout; _pick = int(Game.inst.args.get("pick", "0")) % o.size()
+	while _pick < 0: await get_tree().process_frame
+	for b in dlg_ch.get_children(): dlg_ch.remove_child(b); b.queue_free()
+	if scene: dl_b.visible = true
+	return _pick
+func _input(e: InputEvent) -> void:
+	if build_c and build_c.visible: _build_input(e); return
+	if menus.visible and (e.is_action_pressed("menu") or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B): menus.close(); _just = true; get_viewport().set_input_as_handled(); return
+	if chat_in.visible and e.is_action_pressed("menu"): _chat_send(""); get_viewport().set_input_as_handled(); return
+	if not dlg.visible: return
+	if dlg_ch.get_child_count():
+		for i in dlg_ch.get_child_count(): if e.is_action_pressed("swap%d" % (i + 1)): _pick = i
+	elif e.is_action_pressed("jump") or e.is_action_pressed("interact") or e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER] or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_A: _adv = true
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not dl_b.get_global_rect().has_point(e.position): _adv = true
+	if scene and e.is_action_pressed("menu") and dlg_ch.get_child_count() == 0 and Game.inst.story: Game.inst.story.stage.skip = true; _adv = true; _just = true
+func fade(cb: Callable) -> void: await blackout(true, .35); cb.call(); await get_tree().create_timer(.25).timeout; blackout(false, .5)
+func fade_text(t: String, d: float) -> void:
+	var c := ColorRect.new(); c.color = Color(.03, 0, .01, 0); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(c)); var l := UiKit.shadow(UiKit.label(t, 84, Color(1, .36, .22), "title"), .8, 12); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; c.add_child(UiKit.full(l)); l.modulate.a = 0.0; var tw := c.create_tween().set_ignore_time_scale(true); tw.tween_property(c, "color:a", .72, d * .4); tw.parallel().tween_property(l, "modulate:a", 1.0, d * .35); tw.tween_interval(d * .35); tw.tween_property(c, "modulate:a", 0.0, .5); tw.tween_callback(c.queue_free)
+
+# ---------------------------------------------------------------- chat
 func chat_add(who: String, t: String) -> void:
-	if chat_box.get_child_count() > 5: chat_box.get_child(0).queue_free()
-	var l := UiKit.shadow(UiKit.label(("%s: %s" % [who, t]) if who != "" else "— %s —" % t, 20, UiKit.TXT if who != "" else UiKit.DIM)); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 460; chat_box.add_child(l); var tw := l.create_tween(); tw.tween_interval(12); tw.tween_property(l, "modulate:a", 0.0, .8); tw.tween_callback(l.queue_free)
-func _chat_send(t: String) -> void:
-	chat_in.visible = false; chat_in.text = ""; Inp.blocked = false; Inp.capture(true); _just = true; var em := {"/dans": "dance_body_roll", "/selam": "greeting", "/otur": "sit_ground_idle", "/alkış": "clapping", "/şarkı": "singing", "/şınav": "pushup"}
-	if em.has(t):
-		var h := Game.inst.hero; if h.st == "move": h.vis.show_weapon(false); h.st = "emote"; h.t = 0; h.dur = 12.0; h.ev.clear(); h.vis.show_weapon(false); h.vis.play(em[t], .25)
-	elif t != "": Net.say(t)
-func fade(cb: Callable) -> void: var tw := create_tween().set_ignore_time_scale(true); tw.tween_property(fade_r, "color:a", 1.0, .3); tw.tween_callback(cb); tw.tween_interval(.35); tw.tween_property(fade_r, "color:a", 0.0, .45)
-func fade_text(t: String, d: float) -> void: var l := UiKit.label(t, 70, UiKit.RED, "title"); l.horizontal_alignment = 1; l.vertical_alignment = 1; root.add_child(UiKit.full(l)); l.modulate.a = 0; var tw := l.create_tween(); tw.tween_property(l, "modulate:a", 1.0, .5); tw.tween_interval(d - 1.0); tw.tween_property(l, "modulate:a", 0.0, .5); tw.tween_callback(l.queue_free)
-func _bgimg(p: String) -> TextureRect:
-	var t := TextureRect.new(); if ResourceLoader.exists(p): t.texture = load(p)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; return t
-func _load() -> void:
-	load_c = Control.new(); root.add_child(UiKit.full(load_c)); load_c.visible = false; var bg := ColorRect.new(); bg.color = Color(.02, .025, .032); load_c.add_child(UiKit.full(bg)); load_c.add_child(UiKit.full(_bgimg("res://assets/ui/load.webp"))); var gr := TextureRect.new(); var g := GradientTexture2D.new(); var gg := Gradient.new(); gg.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, .9)]); g.gradient = gg; g.fill_from = Vector2(0, .5); g.fill_to = Vector2(0, 1); gr.texture = g; gr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; load_c.add_child(UiKit.full(gr))
-	var v := UiKit.vbox(12); load_c.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); v.offset_left = 90; v.offset_right = -90; v.offset_top = -170; load_l = UiKit.label("", 22, UiKit.DIM, "semi"); var tip := UiKit.label("", 27, UiKit.TXT); tip.name = "tip"; v.add_child(tip); v.add_child(load_l); load_b = UiKit.bar(UiKit.GOLD, 6, Color(1, 1, 1, .12)); v.add_child(load_b)
+	var l := UiKit.rich(("[color=#ffcf86][b]%s[/b][/color]  " % Net.clean(who, 18) if who != "" else "[color=#9a938c]") + Net.clean(t, 160), 21, 450); l.add_theme_constant_override("outline_size", 5); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); chat_v.add_child(l); if chat_v.get_child_count() > 7: chat_v.get_child(0).queue_free()
+	var tw := l.create_tween(); tw.tween_interval(14.0); tw.tween_property(l, "modulate:a", 0.0, 1.0); tw.tween_callback(l.queue_free)
+func _chat_send(t: String) -> void: chat_in.visible = false; chat_in.text = ""; Inp.blocked = false; Inp.capture(true); _just = true; if t.strip_edges() != "": Net.say(t)
+func open_chat() -> void: chat_in.visible = true; chat_in.grab_focus(); Inp.blocked = true; Inp.capture(false)
+
+# ---------------------------------------------------------------- title, loading
+func _load_ui() -> void:
+	lod = Control.new(); root.add_child(UiKit.full(lod)); var b := ColorRect.new(); b.color = Color(.012, .010, .016); lod.add_child(UiKit.full(b)); var p := pic(tex("res://assets/ui/kapak.webp")); lod.add_child(UiKit.full(p)); p.modulate = Color(.62, .60, .66); var g := TextureRect.new(); g.texture = fade_tex(Color(0, 0, 0, 0), Color(0, 0, 0, .95)); g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; lod.add_child(g); g.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); g.offset_top = -520
+	lod_t = UiKit.label("", 27, Color(.88, .84, .78)); lod_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lod.add_child(pin(lod_t, 0, 1, Rect2(70, -190, 1000, 90))); lod_l = UiKit.label("", 21, UiKit.GOLD, "semi"); lod.add_child(pin(lod_l, 0, 1, Rect2(70, -88, 900, 30))); lod_b = ColorRect.new(); lod_b.color = UiKit.GOLD; lod.add_child(lod_b); lod_b.anchor_top = 1; lod_b.anchor_bottom = 1; lod_b.offset_top = -4; lod_b.anchor_right = 0; lod.visible = false
+const SAY := ["\"Güneş öldüğünde ilk kış kimse ağlamadı. Gözyaşı donuyordu.\"  — Tarikat kayıtları", "Köz Hastalığı ağrı yapmaz. Hastalar en çok sıcaklıktan şikâyet eder.", "Ağıtçılar adını sormadan kimsenin son nefesini almaz.", "Kandilkale'de her akşam lamba yanınca herkes gökyüzüne değil, birbirinin yüzüne bakar.", "Fısıltı Ormanı'nda adını duyarsan cevap verme. Cevap verenler hâlâ orada.", "\"Yankılar kötü değildir. Yalnızca geç kalmışlardır.\"  — Sera", "Kapının Ayısı on yedi yılda bir kez uyudu. O gece kar yağdı.", "Kor soğukken siyahtır. Siyah kor bulursan elini çek."]
 func loading(on: bool) -> void:
-	if on:
-		load_c.find_child("tip", true, false).text = TIPS.pick_random() if load_c.find_child("tip", true, false) else ""; load_c.visible = true; load_c.modulate.a = 1; if title_c: title_c.queue_free(); title_c = null
-	else: var tw := create_tween(); tw.tween_property(load_c, "modulate:a", 0.0, .8); tw.tween_callback(func(): load_c.visible = false)
-func load_p(p: float, w: String) -> void: load_b.value = p; load_l.text = "%s…  %%%d" % [w, int(p * 100)]
-
-# ---------------------------------------------------------------- title and character creation
+	if on: lod.visible = true; lod.modulate.a = 1.0; lod_t.text = SAY.pick_random(); load_p(0.0, "Kül eleniyor")
+	else: var tw := create_tween(); tw.tween_property(lod, "modulate:a", 0.0, .7); tw.tween_callback(func(): lod.visible = false)
+func load_p(p: float, w: String) -> void: lod_b.anchor_right = p; lod_l.text = w + "…"
+func warm() -> void: # draw every actor and effect once behind the loading screen, so nothing compiles mid-fight
+	var g := Game.inst; load_p(.84, "Son dualar okunuyor"); if DisplayServer.get_name() == "headless": await get_tree().process_frame; return
+	var L := []; var p := g.hero.global_position; g.cam.snap(); await get_tree().process_frame; var fw := -g.cam.global_basis.z
+	for id in ["yanki_er", "yanki_dokuyan", "yanki_dev", "muhafiz", "fenerci"]: var v := CharVisual.new(); g.add_child(v); v.setup(id, false); v.global_position = p + fw * 6.0 + Vector3(L.size() * .8 - 1.6, 0, 0); L.append(v)
+	for e in Fx.PAL: Fx.element_burst(p + fw * 5.0 + Vector3.UP, e, 1.0); Fx.ps(e, Fx.PAL[e], p + fw * 5.0 + Vector3.UP); await get_tree().process_frame
+	load_p(.93, "Son dualar okunuyor"); for n in ["sparks", "sparks_big", "star", "ringb", "embers", "dust", "mist", "motes", "shards", "step"]: if Fx.SP.has(n): Fx.ps(n, Fx.PAL.kor, p + fw * 5.0 + Vector3.UP)
+	for c in ["s_a", "s_c"]: g.hero.swoosh(c, 3.0); await get_tree().process_frame
+	for i in 6: await get_tree().process_frame
+	for v in L: v.queue_free()
+	load_p(1.0, "Son dualar okunuyor"); await get_tree().process_frame
 func title() -> void:
-	Sfx.music("tema"); title_c = Control.new(); root.add_child(UiKit.full(title_c)); root.move_child(title_c, load_c.get_index()); var bg := _bgimg("res://assets/ui/title.webp"); title_c.add_child(UiKit.full(bg)); var gr := TextureRect.new(); var g := GradientTexture2D.new(); var gg := Gradient.new(); gg.colors = PackedColorArray([Color(.01, .012, .02, .88), Color(.01, .012, .02, 0)]); g.gradient = gg; g.fill_to = Vector2(.75, 0); gr.texture = g; gr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; title_c.add_child(UiKit.full(gr))
-	var v := UiKit.vbox(14); title_c.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); v.offset_left = 120; v.offset_right = 760; v.offset_top = 150; v.offset_bottom = -90; var a := UiKit.label("ANKA", 150, Color(1, .93, .84), "title"); a.add_theme_constant_override("line_spacing", -30); v.add_child(a); var b := UiKit.label("P R O T O K O L Ü", 46, UiKit.GOLD, "head"); v.add_child(b); v.add_child(UiKit.label("Şehir yanmayı hatırlıyor. Sen de hatırlayacaksın.", 26, Color(.85, .87, .9, .85))); v.add_child(UiKit.grow())
-	if G.s.created: v.add_child(UiKit.button("DEVAM ET  ·  %s  Sv.%d" % [G.s.name, int(G.s.lv)], func(): Game.inst.start(), 30, "gold", 460))
-	v.add_child(UiKit.button("YENİ OYUN" if G.s.created else "BAŞLA", func(): creator(), 28 if G.s.created else 32, "norm" if G.s.created else "gold", 460)); v.add_child(UiKit.button("AYARLAR", func(): open("settings"), 24, "norm", 460)); if not OS.has_feature("mobile"): v.add_child(UiKit.button("ÇIKIŞ", func(): get_tree().quit(), 24, "norm", 460))
-	for c in v.get_children(): c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if c is Button else Control.SIZE_FILL
-	var ver := UiKit.label("Sürüm %s" % ProjectSettings.get_setting("application/config/version"), 18, UiKit.DIM); title_c.add_child(pin(ver, BOTR, Vector2(-150, -44)))
-func creator() -> void:
-	var ov := ColorRect.new(); ov.color = Color(.01, .013, .02, .82); title_c.add_child(UiKit.full(ov)); var c := CenterContainer.new(); ov.add_child(UiKit.full(c)); var p := UiKit.panel(UiKit.BG, 10, 1, 34); c.add_child(p); var v := UiKit.vbox(18); p.add_child(v); v.add_child(UiKit.label("Kimsin?", 48, UiKit.TXT, "title")); if G.s.created: v.add_child(UiKit.label("Dikkat: yeni oyun mevcut kaydın üzerine yazar.", 22, UiKit.RED))
-	var h := UiKit.hbox(18); v.add_child(h); var pick := {"m": false}; var bs := []
-	for i in 2:
-		var b := Button.new(); b.custom_minimum_size = Vector2(230, 300); b.focus_mode = Control.FOCUS_NONE; var t := TextureRect.new(); var pp := "res://assets/ui/art_%s.webp" % ["deniz_f", "deniz_m"][i]; if ResourceLoader.exists(pp): t.texture = load(pp)
-		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(UiKit.full(t)); t.offset_left = 6; t.offset_top = 6; t.offset_right = -6; t.offset_bottom = -6; h.add_child(b); bs.append(b)
-		b.pressed.connect(func(): pick.m = i == 1; for k in 2: for s in ["normal", "hover", "pressed"]: bs[k].add_theme_stylebox_override(s, UiKit.box(UiKit.BG2, 6, 3 if k == i else 1, UiKit.GOLD if k == i else UiKit.LINE)); Sfx.play("ui_click"))
-	bs[0].pressed.emit(); var le := LineEdit.new(); le.text = "Deniz"; le.max_length = 16; le.placeholder_text = "Adın"; le.add_theme_font_override("font", UiKit.font("semi")); le.add_theme_font_size_override("font_size", 30); le.add_theme_stylebox_override("normal", UiKit.box(UiKit.BG2, 6, 1)); v.add_child(le); var hb := UiKit.hbox(14); v.add_child(hb); hb.add_child(UiKit.button("Geri", func(): ov.queue_free(), 24)); hb.add_child(UiKit.grow()); hb.add_child(UiKit.button("Hatırlamaya başla", func(): var n := Net.clean(le.text, 16); G.s = G.fresh(); G.s.name = n if n != "" else "Deniz"; G.s.male = pick.m; G.s.created = true; G.save(); Game.inst.start(), 26, "gold"))
+	Sfx.music("tema"); ttl = Control.new(); root.add_child(UiKit.full(ttl)); root.move_child(ttl, menus.get_index()); var b := ColorRect.new(); b.color = Color(.012, .010, .016); ttl.add_child(UiKit.full(b)); var p := pic(tex("res://assets/ui/kapak.webp")); ttl.add_child(UiKit.full(p)); p.pivot_offset = root.size * .5; var z := p.create_tween().set_loops(); z.tween_property(p, "scale", Vector2(1.05, 1.05), 16.0).set_trans(Tween.TRANS_SINE); z.tween_property(p, "scale", Vector2.ONE, 16.0).set_trans(Tween.TRANS_SINE)
+	var e := CPUParticles2D.new(); ttl.add_child(e); e.amount = 70; e.lifetime = 9.0; e.preprocess = 9.0; e.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; e.emission_rect_extents = Vector2(1000, 20); e.position = Vector2(root.size.x * .5, root.size.y + 20); e.direction = Vector2(.2, -1); e.spread = 25; e.gravity = Vector2(6, -10); e.initial_velocity_min = 40; e.initial_velocity_max = 130; e.scale_amount_min = 1.5; e.scale_amount_max = 4.5; e.color = Color(1, .52, .2, .85)
+	var gr := TextureRect.new(); gr.texture = fade_tex(Color(0, 0, 0, .86), Color(0, 0, 0, 0), true); gr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ttl.add_child(gr); gr.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); gr.offset_right = 980; var v := UiKit.vbox(6); ttl.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); v.offset_left = 110; v.offset_right = 860; v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(UiKit.label("ANKA PROTOKOLÜ", 34, UiKit.GOLD, "title")); var t := UiKit.label("KÜL ÇAĞI", 128, UiKit.TXT, "title"); v.add_child(t); v.add_child(UiKit.label("Güneş öldü. Yakıt olarak insanlar kaldı.", 27, Color(.86, .82, .76))); v.add_child(UiKit.spacer(0, 46)); var has: bool = G.s.get("created", false)
+	var mk := func(tx: String, cb: Callable, st := "norm") -> void: var bt := UiKit.button(tx, cb, 28, st, 420); bt.alignment = HORIZONTAL_ALIGNMENT_LEFT; bt.custom_minimum_size.y = 60; bt.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(bt)
+	if has: mk.call("Devam et   ·   " + String(Quests.Q[G.s.quest].n if Quests.Q.has(G.s.quest) else "Kandilkale"), func(): Game.inst.start(), "gold")
+	mk.call("Yeni hikâye", func(): _new_game(has), "gold" if not has else "norm"); mk.call("Ayarlar", func(): open("settings")); mk.call("Emeği geçenler", func(): open("credits")); mk.call("Çıkış", func(): get_tree().quit()); var vr := UiKit.label("v%s" % ProjectSettings.get_setting("application/config/version", "2.0.0"), 18, UiKit.DIM); ttl.add_child(pin(vr, 1, 1, Rect2(-110, -44, 100, 26)))
+func _new_game(warn: bool) -> void:
+	var c := ColorRect.new(); c.color = Color(.01, .008, .014, .93); root.add_child(UiKit.full(c)); var cc := CenterContainer.new(); c.add_child(UiKit.full(cc)); var v := UiKit.vbox(16); v.custom_minimum_size.x = 720; cc.add_child(v); v.add_child(UiKit.label("Ağıtçının adı", 48, UiKit.TXT, "title")); v.add_child(UiKit.rich("Ağıtçılar başkalarının adını taşır. Kendi adları son satıra yazılır.", 24, 720)); var le := LineEdit.new(); le.text = "Lâl"; le.max_length = 14; le.add_theme_font_override("font", UiKit.font("title")); le.add_theme_font_size_override("font_size", 38); le.add_theme_stylebox_override("normal", UiKit.box(UiKit.BG2, 2, 1, UiKit.GOLD, 14)); v.add_child(le); if warn: v.add_child(UiKit.label("Dikkat: mevcut kaydının üzerine yazılır.", 22, UiKit.RED))
+	var h := UiKit.hbox(12); v.add_child(h); h.add_child(UiKit.button("Geri", func(): c.queue_free(), 26)); h.add_child(UiKit.button("Hikâyeye başla", func(): G.s = G.fresh(); G.s.created = true; var n := Net.clean(le.text, 14); G.s.name = n if n != "" else "Lâl"; G.save(); c.queue_free(); Game.inst.start(), 26, "gold", 320)); le.grab_focus(); le.select_all()
 
-# ---------------------------------------------------------------- dialogue
-func _dialog() -> void:
-	dlg = Control.new(); root.add_child(UiKit.full(dlg)); dlg.visible = false; dlg.mouse_filter = Control.MOUSE_FILTER_STOP
-	for top in [true, false]:
-		var r := ColorRect.new(); r.color = Color.BLACK; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; dlg.add_child(r); r.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
-		if top: r.offset_bottom = 78
-		else: r.offset_top = -78
-	var gr := TextureRect.new(); var g := GradientTexture2D.new(); var gg := Gradient.new(); gg.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, .78)]); g.gradient = gg; g.fill_to = Vector2(0, 1); gr.texture = g; gr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; gr.mouse_filter = Control.MOUSE_FILTER_IGNORE; dlg.add_child(gr); gr.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); gr.offset_top = -380; gr.offset_bottom = -78
-	var v := UiKit.vbox(8); dlg.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); v.offset_left = 380; v.offset_right = -380; v.offset_top = -282; v.offset_bottom = -92; dlg_n = UiKit.shadow(UiKit.label("", 34, UiKit.GOLD, "head")); v.add_child(dlg_n); dlg_t = UiKit.rich("", 30); dlg_t.custom_minimum_size.y = 96; dlg_t.add_theme_constant_override("outline_size", 6); dlg_t.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); v.add_child(dlg_t); dlg_next = UiKit.label("▼", 24, UiKit.GOLD, "bold"); dlg_next.size_flags_horizontal = Control.SIZE_SHRINK_END; v.add_child(dlg_next)
-	dlg_ch = UiKit.vbox(10); dlg.add_child(dlg_ch); dlg_ch.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT); dlg_ch.offset_left = -640; dlg_ch.offset_right = -120; dlg_ch.offset_top = -60; dlg_ch.alignment = BoxContainer.ALIGNMENT_END; dlg_ch.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var sk := UiKit.button("Atla  »", func(): _skip = true; advance.emit(-1), 22, "ghost"); dlg.add_child(sk); sk.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); sk.offset_left = -170; sk.offset_right = -40; sk.offset_top = 92; dlg.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == 1: _adv())
-var _skip := false; var _typing := false
-func _adv() -> void:
-	if _typing: _typing = false
-	elif dlg_ch.get_child_count() == 0: advance.emit(-1)
-func _unhandled_input(e: InputEvent) -> void:
-	if dlg.visible and e.is_pressed() and not e.is_echo() and (e.is_action("interact") or e.is_action("jump") or e is InputEventKey and e.physical_keycode == KEY_ENTER): _adv()
-	if Game.inst and Game.inst.fac and Game.inst.fac.mode: _build_input(e)
-func say(who: String, t: String, ch := []) -> int: # types a line, returns the chosen option
-	dlg_n.text = who; dlg_t.text = t; dlg_t.visible_ratio = 0; dlg_next.visible = false; _typing = true; var n := maxi(1, t.length()); var k := 0.0
-	for c in dlg_ch.get_children(): dlg_ch.remove_child(c); c.queue_free()
-	while _typing and k < n and not _skip:
-		k += get_process_delta_time() * 52.0; dlg_t.visible_ratio = k / n; if int(k) % 3 == 0 and who != "": Sfx.play("type", -26.0)
-		await get_tree().process_frame
-	_typing = false; dlg_t.visible_ratio = 1; dlg_next.visible = ch.is_empty()
-	if ch.size():
-		_skip = false; for i in ch.size(): var b := UiKit.button(ch[i], func(): advance.emit(i), 26, "norm", 500); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; dlg_ch.add_child(b)
-		if Inp.bot: return randi() % ch.size()
-		var r: int = await advance; while r < 0: r = await advance
-		for c in dlg_ch.get_children(): dlg_ch.remove_child(c); c.queue_free()
-		return r
-	if _skip: return -1
-	if Inp.bot: await get_tree().process_frame; return -1
-	await advance; return -1
-func dlg_open(on: bool) -> void:
-	dlg.visible = on; _skip = false
-	if on: Inp.blocked = true; Inp.capture(false)
-	else: Inp.blocked = false; Inp.capture(true)
-
-# ---------------------------------------------------------------- build palette
+# ---------------------------------------------------------------- build mode
 func _build_ui() -> void:
-	build_c = Control.new(); build_c.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(build_c)); build_c.visible = false; var p := UiKit.panel(UiKit.BG, 10, 1, 12); build_c.add_child(p); p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); p.offset_left = 40; p.offset_right = -40; p.offset_top = -178; p.offset_bottom = -22; var v := UiKit.vbox(8); p.add_child(v); build_l = UiKit.label("", 21, UiKit.TXT); v.add_child(build_l); var sc := ScrollContainer.new(); sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.custom_minimum_size.y = 104; v.add_child(sc); var h := UiKit.hbox(8); sc.add_child(h)
-	for k in DB.MACH:
-		var c: Array = []; for it in DB.MACH[k].cost: c.append("%s %d" % [DB.ITEMS[it].n, DB.MACH[k].cost[it]])
-		var b := UiKit.button("%s\n%s" % [DB.MACH[k].n, ", ".join(c)], func(): Game.inst.fac.select(k); _bsel(k), 19); b.custom_minimum_size = Vector2(150, 76); h.add_child(b); b.set_meta("k", k)
-	var t := UiKit.hbox(10); build_c.add_child(pin(t, TOPR, Vector2(-640, 34), Vector2(600, 50))); t.alignment = BoxContainer.ALIGNMENT_END; t.add_child(UiKit.button("Döndür (R)", func(): Game.inst.fac.rot = (Game.inst.fac.rot + 1) % 4, 22)); var dl := UiKit.button("Sök (Z)", func(): Game.inst.fac.del = not Game.inst.fac.del, 22); t.add_child(dl); t.add_child(UiKit.button("Bitir (B)", func(): Game.inst.fac.close(), 22, "gold"))
-	var pw := UiKit.panel(UiKit.BG, 8, 1, 12); build_c.add_child(pin(pw, TOPL, Vector2(40, 34))); var pl := UiKit.rich("", 23, 330); pl.name = "pw"; pw.add_child(pl)
-func _bsel(k: String) -> void: build_l.text = "%s — %s" % [DB.MACH[k].n, DB.MACH[k].d]
-func build(on: bool) -> void:
-	build_c.visible = on; hud.visible = not on
-	if on: _bsel(Game.inst.fac.kind); build_hint("")
-func build_hint(e: String) -> void:
-	var f := Game.inst.fac; var l: RichTextLabel = build_c.find_child("pw", true, false); if l == null: return
-	l.text = "[b]Elektrik[/b]  %d / %d kW\n%s%s" % [int(f.stats.dem), int(f.stats.sup), "[color=#ff8877]%s[/color]" % e if e != "" else "[color=#8fe39a]Yerleştirilebilir[/color]", "\n[color=#ffbb66]Sökme modu[/color]" if f.del else ""]
+	build_c = Control.new(); build_c.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(build_c)); build_c.visible = false; var p := UiKit.panel(UiKit.BG, 2, 1, 12); build_c.add_child(p); p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); p.offset_left = 40; p.offset_right = -40; p.offset_top = -190; p.offset_bottom = -22; var v := UiKit.vbox(8); p.add_child(v); build_l = UiKit.label("", 22); v.add_child(build_l); var sc := ScrollContainer.new(); sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.custom_minimum_size.y = 108; v.add_child(sc); var h := UiKit.hbox(8); sc.add_child(h)
+	for k in DB.MACH: var c: Array = []; for it in DB.MACH[k].cost: c.append("%s %d" % [DB.ITEMS[it].n, DB.MACH[k].cost[it]]); if it == DB.MACH[k].cost.keys()[-1]: var b := UiKit.button("%s\n%s" % [DB.MACH[k].n, ", ".join(c)], func(): Game.inst.fac.select(k); _bsel(k), 19); b.custom_minimum_size = Vector2(158, 80); h.add_child(b)
+	var t := UiKit.hbox(10); t.alignment = BoxContainer.ALIGNMENT_END; build_c.add_child(pin(t, 1, 0, Rect2(-640, 34, 600, 50))); t.add_child(UiKit.button("Döndür (R)", func(): Game.inst.fac.rot = (Game.inst.fac.rot + 1) % 4, 22)); t.add_child(UiKit.button("Sök (Z)", func(): Game.inst.fac.del = not Game.inst.fac.del, 22)); t.add_child(UiKit.button("Bitir (B)", func(): Game.inst.fac.close(), 22, "gold")); var pw := UiKit.panel(UiKit.BG, 2, 1, 14); build_c.add_child(pin(pw, 0, 0, Rect2(40, 34, 360, 10))); pw_l = UiKit.rich("", 23, 330); pw.add_child(pw_l)
+func _bsel(k: String) -> void: build_l.text = "%s   ·   %s" % [DB.MACH[k].n, DB.MACH[k].d]
+func build(on: bool) -> void: build_c.visible = on; hud.visible = not on; if on: _bsel(Game.inst.fac.kind); build_hint("")
+func build_hint(e: String) -> void: var f: Node = Game.inst.fac; pw_l.text = "[b]Güç[/b]   %d / %d\n%s%s%s" % [int(f.stats.dem), int(f.stats.sup), "[color=#ff8a6a]%s[/color]" % e if e != "" else "[color=#9fe0a2]Buraya kurulabilir[/color]", "\n[color=#ffbb66]Sökme kipi[/color]" if f.del else "", "\nGörev: " + Game.inst.story.desc(Game.inst.story.pinned()) if Game.inst.story else ""]
 func _build_input(e: InputEvent) -> void:
-	var f := Game.inst.fac
+	var f: Node = Game.inst.fac
 	if e is InputEventMouseMotion: f.ptr = e.position
 	elif e is InputEventMouseButton:
-		f.ptr = e.position
+		f.ptr = e.position; if e.pressed and (e.position.y > root.size.y - 196 or e.position.y < 96): return
 		if e.button_index == 1: f.press(e.pressed)
 		elif e.button_index == 2 and e.pressed: f.remove(f.cur)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP: f.zoom = maxf(12, f.zoom - 2)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: f.zoom = minf(48, f.zoom + 2)
 	elif e.is_action_pressed("rotate"): f.rot = (f.rot + 1) % 4
 	elif e.is_action_pressed("drop"): f.del = not f.del
-	elif e.is_action_pressed("build"): f.close(); _just = true
+	elif e.is_action_pressed("build") or e.is_action_pressed("menu"): f.close(); _just = true
 
-# ---------------------------------------------------------------- menus
-func open(what: String) -> void: menus.open(what)
+func open(what: String) -> void: if not scene: menus.open(what)
 func machine(m: Dictionary) -> void: menus.machine(m)

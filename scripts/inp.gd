@@ -1,6 +1,6 @@
 extends Node
 ## Unified input: keyboard+mouse, gamepad and touch feed the same action names.
-const KEYS := {"fwd": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "dodge": [KEY_SHIFT], "skill": [KEY_E], "ult": [KEY_Q], "interact": [KEY_F], "swap1": [KEY_1], "swap2": [KEY_2], "swap3": [KEY_3], "swap4": [KEY_4], "map": [KEY_M], "menu": [KEY_ESCAPE], "build": [KEY_B], "bag": [KEY_I, KEY_TAB], "lock": [KEY_T], "chat": [KEY_ENTER], "heal": [KEY_H], "rotate": [KEY_R], "quest": [KEY_J], "party": [KEY_C], "gacha": [KEY_G], "photo": [KEY_P], "horn": [KEY_X], "drop": [KEY_Z]}
+const KEYS := {"fwd": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "dodge": [KEY_SHIFT], "skill": [KEY_E], "ult": [KEY_Q], "interact": [KEY_F], "swap1": [KEY_1], "swap2": [KEY_2], "swap3": [KEY_3], "swap4": [KEY_4], "map": [KEY_M], "menu": [KEY_ESCAPE], "build": [KEY_B], "bag": [KEY_I, KEY_TAB], "lock": [KEY_T], "chat": [KEY_ENTER], "heal": [KEY_H], "rotate": [KEY_R], "quest": [KEY_J], "party": [KEY_C], "gacha": [KEY_G], "photo": [KEY_P], "bike": [KEY_X], "drop": [KEY_Z]}
 const MOUSE := {"attack": MOUSE_BUTTON_LEFT, "dodge": MOUSE_BUTTON_RIGHT, "lock": MOUSE_BUTTON_MIDDLE}
 const PAD := {"jump": JOY_BUTTON_A, "dodge": JOY_BUTTON_B, "attack": JOY_BUTTON_X, "skill": JOY_BUTTON_Y, "interact": JOY_BUTTON_RIGHT_STICK, "lock": JOY_BUTTON_LEFT_STICK, "ult": JOY_BUTTON_RIGHT_SHOULDER, "heal": JOY_BUTTON_LEFT_SHOULDER, "swap1": JOY_BUTTON_DPAD_UP, "swap2": JOY_BUTTON_DPAD_RIGHT, "swap3": JOY_BUTTON_DPAD_DOWN, "swap4": JOY_BUTTON_DPAD_LEFT, "menu": JOY_BUTTON_START, "map": JOY_BUTTON_BACK}
 signal mode_changed()
@@ -45,7 +45,7 @@ func _pad_cursor(dt: float) -> void:
 	if not on and not _pad_a: return
 	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)); var p := get_window().get_mouse_position()
 	if on and v.length() > .2: p += v * v.length() * dt * get_window().get_visible_rect().size.x * .55; get_viewport().warp_mouse(p)
-	var talk := Game.inst != null and Game.inst.ui != null and Game.inst.ui.dlg.visible and Game.inst.ui.dlg_ch.get_child_count() == 0 # plain lines advance on A by themselves
+	var talk: bool = Game.inst != null and Game.inst.ui != null and Game.inst.ui.dlg.visible and Game.inst.ui.dlg_ch.get_child_count() == 0 # plain lines advance on A by themselves
 	var a := on and not talk and Input.is_joy_button_pressed(0, JOY_BUTTON_A)
 	if a != _pad_a: _pad_a = a; var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = a; e.position = get_viewport().get_screen_transform() * p; e.global_position = e.position; Input.parse_input_event(e)
 func capture(on: bool) -> void:

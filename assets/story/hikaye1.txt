@@ -1,0 +1,344 @@
+# Sahne dili: == kimlik x z yön [mood]   cast ad model x z yön klip [silah]   > komut   N: anlatıcı   kim(ifade): söz   ? seçenek -> bayrak
+== acilis -96 474 180 ova
+cast ilyas halk3 0 1.5 180 kneel
+cast lal lal 0 0 0 kneel
+> black
+> music ote
+N: Güneş bir gecede ölmedi.
+N: Yüz yirmi yıl önce Anka gökten düştü. Leşi bu toprakların üstüne serildi. Kanı donup kora döndü, tüyleri küle.
+N: İnsanlar ilk kış donmamak için o koru yaktı. İkinci kış, koru yakanların derisinden kristal çıkmaya başladı.
+N: Üçüncü kış ölüler ayağa kalktı.
+> unblack
+> cam 2.6 1.0 -1.6 0 .9 .8 34
+ilyas(sad): Gelmişsin. Tarikat kimseyi göndermez sanıyordum.
+lal(sad): Geç kaldım. Yol küldü.
+ilyas: Sırtımdan boynuma çıktı. Sabaha göz kapaklarıma varır, değil mi?
+> close lal
+lal: Sabaha varmaz.
+> close ilyas
+ilyas(sad): ...Doğru söyledin. Sağ ol. Üç gündür herkes yalan söylüyor.
+ilyas: Kızım Elif Kandilkale'de. Sekiz yaşında. Ona de ki babası balığa çıktı.
+lal(sad): Sekiz yaşında bir çocuk o denizde balık olmadığını bilir.
+ilyas(happy): Bilir. Yine de sorsun diye. Soran çocuk ağlamaz.
+> over lal ilyas
+lal: Adın?
+ilyas: İlyas. Yaz bir yere, olur mu? Son zamanlarda adları yazmıyorlar.
+> wide
+> act lal pray
+> music
+N: Ağıtçılar öldürmez. Ağıtçılar bekletmez. Son nefesi alır, adı söyler, köz uyanmadan karanlığı kapatırlar.
+> flash
+> act ilyas death_a
+> wait 1.6
+lal(sad): İlyas. Balığa çıktı.
+> wait .8
+> mist mina 0 3.4 180 idle_lal
+> cam -1.3 1.5 .6 0 1.3 3.4 40
+mina(happy): Bu kaçıncı oldu, abla?
+> close lal
+lal(angry): ...
+lal: Sen de sayıyorsun. Neden soruyorsun?
+> close mina
+mina: Sayıyorum. İlyas iki yüz on birinciydi. Sen üç yıldır bana on iki diyorsun.
+> hide mina
+> close lal
+lal(sad): Üç yıl önce kız kardeşimi kendi ellerimle gömdüm.
+lal: O günden beri her son nefeste onun sesini duyuyorum. Bunu kimseye söylemedim.
+> sfx bell
+> wide
+N: İlyas'ın cebinden bir defter sayfası çıkıyor. On iki ad. Hepsinin yanında aynı kelime yazılı.
+N: Ölenler için "gömüldü" yazılır. Burada "yakıldı" yazıyor.
+> end
+
+== b1_fener -84 452 0
+cast lal lal 1.2 2.2 200 idle_lal
+> cam -2.6 1.5 5.2 .4 1.9 0 46
+lal: Kıyı feneri. Son Nefes'in ateşi yanıyorsa ölüler yaklaşmaz.
+mina: Yaklaşmazlar. Ama bakarlar.
+lal(sad): Biliyorum.
+> end
+
+== b2_yaren -66 354 180
+cast yaren yaren 0 1.6 180 kneel
+cast lal lal 0 -1.6 0 idle_lal
+> cam 3.4 1.5 -.6 -.2 1.0 1.0 40
+yaren: "Sevgili Hatice, bu kış ekmek ucuzladı." Hatice, kusura bakma, zarfı biraz ıslatmışım.
+> close lal
+lal: Mezar taşına mektup okuyorsun.
+> act yaren greet
+> close yaren
+yaren(happy): Postacıyım. Adres burası. Alıcı biraz sessiz, o kadar.
+yaren: Yaren ben. Şimşek Ulak. Tavşansoy, borçlu, hızlı. Sen de Ağıtçısın. Çanından belli.
+> over yaren lal
+lal: Bu sayfadaki adları tanıyor musun?
+> close yaren
+yaren(sad): ...Hepsini. Hepsine mektup götürdüm. Hepsinin adresi aynıydı. "Kandilkale, Alt Mahzen."
+yaren: İki yüz on iki mektup. İki yüz on ikisi de açılmadan geri geldi. Üstünde hep aynı damga: "Alıcı ışık oldu."
+> close lal
+lal(angry): Işık oldu.
+yaren: Güzel laf, değil mi? İnsanın içini ısıtıyor.
+> sfx bell
+> shake .4
+> wide
+yaren(surprised): Duydun mu? Bu ovada çan yok. Çanı yirmi yıl önce eritip mermi yaptık.
+lal: Çan değil. Biri ölüleri çağırıyor.
+> join yaren
+> end
+
+== b3_once 28 318 180
+cast lal lal -.8 0 0 cidle_lal
+cast yaren yaren .9 -.3 0 cidle_yaren
+cast dev yanki_dev 0 15 180 zidle2 bellhammer 2.2
+> cam 0 1.2 -3.4 0 3.2 14 50
+yaren(surprised): O... o bir papaz cübbesi mi?
+> cam 2.6 2.0 9.5 0 3.8 15 48
+canbasi: Kaçıncı güneş bu, kızım? Kaçıncı?
+> close lal
+lal: Konuşuyor. Yankılar konuşmaz.
+canbasi: Konuşmayız. Sadece hatırlarız. Çan çaldım, sen geldin. Çan çaldım, sen yaktın. Çan çaldım...
+> close yaren
+yaren(sad): {ad}, bu şey seni tanıyor gibi.
+> music boss
+> end
+
+== b3_sonra 28 318 180
+cast dev yanki_dev 0 4 180 kneel - 2.2
+cast lal lal 0 0 0 idle_lal
+cast yaren yaren -1.8 -1.2 20 cidle_yaren
+> cam 2.8 1.2 -.8 0 2.0 3.6 44
+canbasi: Eline yakışıyor bu iş. Her seferinde yakışıyor.
+lal(angry): Beni tanımıyorsun.
+canbasi: İlk ben yaktım kendimi, ışık dönsün diye. Yanımda bir kız vardı. Kurt kulaklı. Elimi tuttu, "Bu son," dedi.
+> close lal
+lal(surprised): ...
+canbasi: Bu kez hangimizi yakacaksın?
+> flash
+> dissolve dev
+> wait 1.2
+> close yaren
+yaren: Ne demek istedi?
+> close lal
+lal: Ölüler çok konuşur.
+mina: Bu konuşmadı, abla. Bu sana hesap sordu.
+> end
+
+== b4_kapi 0 198 180
+cast boran boran 0 2.4 180 idle_boran
+cast lal lal -.6 -1.2 0 idle_lal
+cast yaren yaren .9 -1.4 0 idle_yaren
+cast halk2 halk2 -3.8 1.4 120 cry
+cast halk4 halk4 -4.4 .4 70 sit_g
+> cam 5.4 1.7 -4.8 -.6 3.4 3 48
+N: Kandilkale. Ölü bir tanrının kaburgaları içine kurulmuş son şehir. Kırk bin insan, tek bir lamba.
+> close boran
+boran: Kapı kapalı.
+yaren(happy): Boran Usta! Ben hep geçerim ama.
+boran: Sen geçersin. O geçmez. Kurtsoy. Emir öyle.
+> close lal
+lal: On yedi yıldır bu kapıdasın. Kaç kişiyi geri çevirdin?
+> close boran
+boran(sad): Üç yüz on dokuz.
+> cam -2.2 1.2 -.6 -4.2 .6 1 40
+lal: Şu iki kişi de sayının içinde mi?
+> close boran
+boran: Dün gece öldüler. Kendileri bilmiyor daha.
+lal(sad): ...
+boran: Ben sayarım, Ağıtçı. Unutmayan biri olsun diye. Sen şarkını söylersin. İkimizin de elinden başka bir şey gelmez.
+> over lal boran
+lal: Kapıyı bir nefeslik aç. Onları içeride gömeyim. Sıcak toprakta.
+> act boran listen
+boran: ...Bir nefeslik.
+> end
+
+== b4_toren 0 -6 0 kandil
+cast suveyda suveyda 0 -28 0 idle_nihan
+cast aras aras 3.4 -27.4 0 cidle_tomris spear
+cast h1 halk1 -3 4 180 cheer
+cast h2 halk2 -1.4 5.2 180 clap
+cast h3 halk3 1.8 4.6 180 pray
+cast h4 halk4 3.6 5.4 180 clap
+cast lal lal .4 7.6 180 idle_lal
+cast yaren yaren -.8 7.9 180 idle_yaren
+> music saray
+> cam 0 1.7 11 0 14 -30 58
+N: Her akşam aynı saatte bütün şehir susar ve lambanın yanmasını bekler.
+> cam 1.4 12.4 -23.6 0 12.6 -28 34
+suveyda(happy): Evlatlarım. Bir gece daha geçti. Sizi saydım. Kırk bin iki yüz altı nefes.
+suveyda: Soyunuz ne olursa olsun, benim için hepiniz birer mumsunuz.
+> cam -4 1.6 7 0 1.6 4.8 46
+h1(happy): Naibemiz sağ olsun!
+h3(happy): Işık bizimle olsun!
+> close yaren
+yaren: İyi biridir. Gerçekten. Geçen kış kendi paltosunu bana verdi.
+> close lal
+lal: Mum. Yanmak için yapılır.
+> close suveyda
+suveyda: Aramızda yeni bir nefes var. Hoş geldin, Ağıtçı.
+> close lal
+lal(surprised): Bu mesafeden beni göremez.
+mina(sad): Görmesine gerek yok ki. Seni bekliyordu.
+> flash
+> shake .3
+> cam 0 2.4 9 0 50 -100 66
+N: Büyük Kandil yanıyor. Bir an için gece gündüze dönüyor. İnsanlar ağlıyor.
+N: Işığın içinde, çok hafif, bir çığlık var.
+> wait .8
+lal: Duydun mu?
+yaren: Neyi?
+> end
+
+== b4_nihan 56 -14 90
+cast nihan nihan 0 3 180 idle_nihan
+cast lal lal 0 0 0 cidle_lal
+> cam 2.6 1.4 -.8 0 1.3 2.6 38
+nihan(happy): Güzel koşuyorsun. Kurtsoylar genelde koku alır, ben de genelde portakal kabuğu taşırım.
+> close lal
+lal(angry): Sayfayı ver.
+> close nihan
+nihan: Bu mu? "Yakıldı, yakıldı, yakıldı..." Kötü şiir. Bende defterin tamamı var.
+nihan: Adım Nihan. Bugünlük. Meclis'in mührünü üç kez çaldım, ikisini geri verdim. Üçüncüsüyle Alt Mahzen'in kapısı açılıyor.
+lal: Ne istiyorsun?
+nihan(sad): İçeri girmek değil. Girdim. Tek başıma çıktım.
+> close nihan
+nihan: Yanımda biri olsun istiyorum. Bana "yanlış gördün" diyemeyecek biri.
+> close lal
+lal: Önce Ustam'la konuşmalıyım. Tarikat Ocağı'nda.
+nihan(happy): Konuş. Ustalar her zaman doğruyu söyler.
+> end
+
+== b5_ferhun -240 112 90
+cast ferhun ferhun 0 2.2 180 idle_boran
+cast lal lal 0 0 0 idle_lal
+> cam 2.6 1.6 -1.2 0 1.5 2 40
+ferhun(happy): Kızım. Zayıflamışsın.
+lal: Usta. İki yüz on iki kişi kayıp. Adlarının yanında "yakıldı" yazıyor.
+> close ferhun
+ferhun: Otur önce. Ateşe yakın otur.
+lal: Usta.
+ferhun(sad): Şehirde ilaç kalmadı. Doktor Azra mahzende yüz hastayla tek başına. Köz boğazlarına vardı.
+ferhun: Ölüleri sonra sayarız. Önce dirileri tutalım. Ocağı yakmama yardım et.
+> close lal
+lal: Sen beni böyle susturmazdın eskiden.
+> close ferhun
+ferhun(happy): Eskiden daha çok yalan söylerdim. Yaşlandım.
+> over ferhun lal
+ferhun: Kor sondajı, izabe fırını, bir de jeneratör. Toprağın kanını çekip ilaca çevireceğiz. Elini koru, değmesin.
+> end
+
+== b5_baskin -240 112 90
+cast ferhun ferhun 1 2.2 180 cidle_boran
+cast lal lal 0 0 0 cidle_lal
+> shake .4
+> cam -2.4 1.4 -1.4 .3 1.4 2 44
+ferhun(surprised): Ocak yandı. Kokusunu aldılar.
+lal: Kaç tane?
+ferhun: Ben çocukken ikiyi geçmezdi.
+lal: Usta, kaç tane?
+ferhun(sad): Hepsi, kızım.
+> music battle
+> end
+
+== b6_azra -34 -14 200
+cast azra azra 0 1.8 180 idle_nihan
+cast lal lal 0 0 0 idle_lal
+cast ana halk2 -2.6 2.6 130 sit_g
+cast cocuk halk1 -2.0 3.4 170 sleep
+> cam 2.4 1.5 -1.2 -.3 1.2 2.2 42
+azra: Üç doz. Yüz hasta için üç doz. Matematikten nefret ettiğimi söylemiş miydim?
+lal(sad): Ocak yeni yandı.
+> close azra
+azra(happy): Şikâyet değil. Dün sıfırdı. Sıfırdan üç sonsuz artış demek.
+azra(sad): İki kişiye verdim. Bir doz kaldı. Şu anne ile kızı. İkisi de sabahı çıkarmaz. Biri çıkarabilir.
+> cam -1.2 1.1 .8 -2.4 .7 3 40
+ana(sad): Ağıtçı Hanım. Ona verin. Ne olur sormadan ona verin.
+> close azra
+azra: Anne yaşarsa beş çocuğa daha bakar. Kız yaşarsa bir çocuk yaşamış olur. Yedi yıldır bu hesabı ben yapıyorum. Bugün sen yap.
+> close lal
+mina: Kolay olanı seç, abla. Kolay olan hangisi?
+? Kıza ver. -> doz_kiz
+? Anneye ver. -> doz_ana
+? "Bu hesabı yapmayacağım. İkiye böl." -> doz_bol
+#doz_kiz
+ana(happy): Işık... ışık senden razı olsun.
+> act ana sleep
+N: Anne kızının saçını örmeye başladı. Yarısında durdu.
+#doz_ana
+ana(angry): Hayır. Hayır, ben ona verin dedim! ONA VERİN DEDİM!
+> act ana cry
+N: Kız uyanmadı. Anne o günden sonra bir daha konuşmadı. Beş yetime bakıyor.
+#doz_bol
+azra(sad): Yarım doz sadece daha uzun sürer. Biliyorsun.
+lal: Biliyorum. Birlikte uyansınlar ya da birlikte uyusunlar.
+N: Sabaha kadar el ele tutuştular. Ağıtçı iki adı aynı nefeste söyledi.
+#*
+> close azra
+azra: Üç yıldır bu mahzenden Muhafaza her gece on iki hasta alıyor. "Şifahaneye," diyorlar.
+azra: Kandilkale'de başka şifahane yok, {ad}. Onu ben kurdum. Orası burası.
+> end
+
+== b7_giris 22 -120 180
+cast nihan nihan -.8 1.4 160 crouch_idle
+cast lal lal .6 0 0 crouch_idle
+cast yaren yaren 1.6 -.6 0 crouch_idle
+> cam 3 1.1 -1.8 0 .9 1 42
+nihan: Katedralin arkası. Rahipler ön kapıdan dua eder. Arka kapıdan kömür girer.
+yaren: Kömür mü? Şehir kor yakıyor.
+> close nihan
+nihan(sad): Evet. Öyle diyorlar.
+> end
+
+== b7_mahzen 0 0 180 mahzen @mahzen
+cast lal lal 0 0 0 idle_lal
+cast nihan nihan -1.5 -.4 -10 idle_nihan
+cast yaren yaren 1.5 -.5 10 idle_yaren
+> black
+> music ote
+N: Merdiven yüz kırk basamak. Yüzüncüden sonra duvarlar ılık.
+N: Yüz yirminciden sonra duvarlarda el izleri var.
+> unblack
+> cam 0 1.7 -4.2 0 2.6 40 58
+> wait 2.4
+> cam 0 1.35 3.4 0 1.35 0 40
+lal(surprised): ...
+> close yaren
+yaren(sad): Bunlar... Bunlar benim mektuplarım. Duvara yapıştırmışlar. Okusunlar diye.
+> cam 3.2 1.6 6 7.6 1.4 10 44
+nihan(sad): Cam tabutlar. On ikişer on ikişer. Köz göğse vardığında lambaya bağlıyorlar. İnsan tutuşurken on bir saniye boyunca güneş kadar parlak oluyor.
+> cam 0 1.2 34 0 5 70 52
+nihan(sad): On bir saniye. Kırk bin kişi o on bir saniyeye bakıp ağlıyor.
+> close lal
+lal(angry): Uyanıklar mı?
+> close nihan
+nihan(sad): Işığın iyi yanması için uyanık olmaları gerekiyormuş.
+> cam -4.4 1.5 39.2 -8 1.35 40 40
+N: Kırk yedinci tabut boş. Camın içinde tırnak izleri var.
+mina(sad): Oraya tırnağımla adını yazmıştım, abla. Okunuyor mu hâlâ?
+> close lal
+lal(sad): ...Sen bataklıkta öldün. Seni ben gömdüm.
+mina: Bir tabut gömdün. İçine bakmana izin vermediler.
+> shake .6
+> music battle
+aras: Son Nefes'in Ağıtçısı. Buradan sonrası yasak.
+> end
+
+== b7_boran 0 -10 0 mahzen @mahzen
+cast aras aras 0 6 180 cidle_tomris spear
+cast boran boran 0 0 0 cidle_boran halberd
+cast lal lal 1.5 -1.6 0 cidle_lal
+cast nihan nihan -1.4 -1.8 0 cidle_nihan
+> cam 3.4 1.5 -3 0 1.6 5 46
+aras: Boran. Kapıyı kapat.
+> close boran
+boran: On yedi yıl kapattım, Komutan.
+aras: Bu bir emir.
+boran(angry): On yedi yılda üç yüz on dokuz kişiyi dışarıda bıraktım. Ölmesinler diye değil, saymayalım diye.
+> act boran s_gp
+> shake .5
+boran: Kapı açık.
+> close aras
+aras: ...Yarın sabah hepiniz için ferman çıkar. Gece uzun. Uzağa gidin.
+lal: Neden bizi bırakıyorsun?
+aras(sad): Bugün nöbette değilim.
+> join boran
+> join nihan
+> end

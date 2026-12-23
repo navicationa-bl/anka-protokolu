@@ -1,19 +1,12 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert_wrap;
-global uniform float wind; global uniform vec3 player_pos; global uniform float wetness;
-uniform sampler2D hmap : filter_nearest, repeat_disable; uniform sampler2D splat : filter_linear, repeat_disable;
-uniform vec2 origin; uniform float step_m = 2.0; uniform vec2 dim; uniform float span = 64.0; uniform vec4 parks[2];
-varying float t; varying vec3 col; varying float vis;
-float hs(vec2 p){ vec2 g=(p-origin)/step_m; vec2 i=floor(g), f=g-i; ivec2 a=ivec2(i); float x=texelFetch(hmap,a,0).r,y=texelFetch(hmap,a+ivec2(1,0),0).r,z=texelFetch(hmap,a+ivec2(0,1),0).r,w=texelFetch(hmap,a+ivec2(1,1),0).r; return mix(mix(x,y,f.x),mix(z,w,f.x),f.y); }
-float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-void vertex(){
-	vec2 b = MODEL_MATRIX[3].xz; vec2 c = CAMERA_POSITION_WORLD.xz; vec2 p = b + floor((c-b)/span+.5)*span; float r = h2(floor(p*3.0)); vec4 s = textureLod(splat, ((p-origin)/step_m+.5)/dim, 0.0);
-	float y = hs(p); float dens = s.r; float dry = 0.0; if (s.b > .3) { dens = max(dens, step(.86, h2(floor(p*.25)))*.8); dry = 1.0 - s.r; }
-	bool city = abs(p.x) < 352.0 && abs(p.y) < 352.0; if (city) { dens = 0.0; for (int i=0;i<2;i++) { vec4 k = parks[i]; vec2 q = abs(p-k.xy); if (max(q.x,q.y) < k.z && min(q.x,q.y) > 2.2 && length(p-k.xy) > 11.0) { dens = 1.0; y = k.w; } } }
-	float d = distance(p, c); float fade = 1.0 - smoothstep(span*.36, span*.5, d); float keep = step(r, dens*1.05)*fade; vis = keep; t = UV.y;
-	float hgt = (.55+.75*h2(p*1.7))*(dry > .5 ? .8 : 1.0)*(city ? .32 : 1.0)*keep; vec3 v = VERTEX; float a = r*6.283; v.xz = mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*v.xz; v.xz *= .8+.6*r; v.y *= hgt;
-	float w = sin(TIME*1.7 + p.x*.25 + p.y*.18) + .5*sin(TIME*3.9+p.x*1.3); v.xz += t*t*vec2(.14,.08)*w*wind*hgt; vec2 dp = p - player_pos.xz; float pd = length(dp); v.xz += normalize(dp+vec2(.001))*t*.35*(1.0-smoothstep(.2,.9,pd))*step(abs(player_pos.y-y),1.6);
-	vec3 W = vec3(p.x, y, p.y) + v; if (keep < .01) W = vec3(0.0,-500.0,0.0); VERTEX = (inverse(MODEL_MATRIX)*vec4(W,1.0)).xyz; NORMAL = normalize(vec3(v.x*.3,1.0,v.z*.3));
-	col = mix(mix(vec3(.045,.085,.018), vec3(.11,.13,.03), h2(floor(p*.4))), vec3(.24,.16,.07), dry)*(.9+.4*r);
-}
-void fragment(){ ALBEDO = col*mix(.45,1.35,t); ROUGHNESS = .8 - wetness*.3; SPECULAR = .2; BACKLIGHT = col*.6*t; if (!FRONT_FACING) NORMAL = -NORMAL; NORMAL = normalize(NORMAL); }
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, shadows_disabled;
+#include "res://shaders/world.gdshaderinc"
+uniform sampler2D ta : source_color, filter_linear_mipmap, repeat_disable; uniform sampler2D tg : source_color, filter_linear_mipmap, repeat_disable; uniform sampler2D hm : filter_nearest, repeat_disable; uniform sampler2D den : filter_linear, repeat_disable;
+global uniform float wind; global uniform vec3 player_pos; uniform vec3 pick = vec3(1,0,0); uniform float area = 56.0; uniform vec2 centre; uniform float sc = 1.0;
+varying vec3 lamp; varying vec2 wx; varying float k; varying float vr; uniform vec3 tip = vec3(1.0); uniform float lift = 1.0;
+float ht(vec2 xz){ vec2 g = (xz/1280.0+.5)*1024.0; ivec2 i = ivec2(floor(g)); vec2 f = fract(g); float a = texelFetch(hm,i,0).r, b = texelFetch(hm,i+ivec2(1,0),0).r, c = texelFetch(hm,i+ivec2(0,1),0).r, d = texelFetch(hm,i+ivec2(1,1),0).r; return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+void vertex(){ // a fixed carpet of tufts that wraps around the player: no work on the processor
+	vec4 r = INSTANCE_CUSTOM; vec2 o = r.xy*area; vec2 p = o+floor((centre-o)/area+.5)*area; float d = dot(texture(den,p/1280.0+.5).rgb,pick); float h = fract(r.z*7.31+p.x*.013); float dist = length(p-centre)/(area*.5); float s = step(h, d)*(1.0-smoothstep(.72,1.0,dist))*sc*(.7+.6*r.w)*smoothstep(0.0,.25,d);
+	s *= smoothstep(.7,2.1,distance(p,CAMERA_POSITION_WORLD.xz)); float a = r.z*6.2831; vec3 v = VERTEX*s; v.xz = mat2(vec2(cos(a),-sin(a)),vec2(sin(a),cos(a)))*v.xz; vec3 w = vec3(p.x,ht(p),p.y)+v; k = UV2.x; vr = fract(r.w*3.7+p.x*.031); float t = TIME*1.3; w.xz += vec2(sin(t+p.x*.21+p.y*.13)+.4*sin(t*2.3+p.x), cos(t*.8+p.y*.19))*.10*k*wind*s;
+	vec2 q = w.xz-player_pos.xz; float l = length(q); float push = max(0.0,1.0-l/1.0)*k*step(abs(w.y-player_pos.y),2.0); w.xz += normalize(q+.001)*push*.5; w.y -= push*.35; lamp = lamp_light(p); wx = p; VERTEX = w; NORMAL = vec3(0,1,0); }
+void fragment(){ vec4 a = texture(ta,UV); if (a.a < .42) discard; vec3 c = a.rgb*COLOR.rgb*2.0*lift*mix(.28,1.0,clamp(k*1.3,0.0,1.0))*(.75+.5*vr); c = mix(c, c*tip, smoothstep(.35,1.0,k)*(.4+.6*vr)); ALBEDO = c; ROUGHNESS = .95; BACKLIGHT = c*.7; EMISSION = c*lamp*.8 + pow(texture(tg,UV).rgb,vec3(2.0))*(1.6+.7*sin(TIME*.9+wx.x*.31+wx.y*.27)); }

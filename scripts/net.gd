@@ -4,10 +4,10 @@ signal status(text: String)
 signal roster()
 signal chat(who: String, text: String)
 signal lan(list: Array)
-const PORT := 24760; const DISC := 24761; const VER := 2; const MAXP := 16
+const PORT := 24760; const DISC := 24761; const VER := 3; const MAXP := 16
 var online := false; var peers := {}; var puppets := {}; var code := ""; var ext_ip := ""; var dedicated := false; var _ws := false
 var _t := 0.0; var _te := 0.0; var _tw := 0.0; var _udp: PacketPeerUDP; var _tl := 0.0; var _lan := {}; var _seen := {}; var _upnp: Thread; var _flood := {}
-const EK := ["yanki_avci", "yanki_buyucu", "yanki_dev", "naip_muhafizi", "drone", "sentinel", "spider", "kolos", "dragon", "gumus_maske", "kaiju", "anka"]
+static var EK: Array = DB.ENEMIES.keys()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; process_priority = 60
@@ -32,7 +32,8 @@ func _start_map(port: int) -> void:
 		if _upnp.is_alive(): return
 		_upnp.wait_to_finish()
 	_renew = 5400.0; _upnp = Thread.new(); _upnp.start(_map_port.bind(port))
-func _map_port(port: int) -> void: # ask the home router for a forward so friends outside the LAN can join
+func _map_port(port: int) -> void:
+	# ask the home router for a forward so friends outside the LAN can join
 	var u := UPNP.new()
 	if u.discover(2000, 2) == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() and u.get_gateway().is_valid_gateway():
 		u.add_port_mapping(port, port, "Anka Protokolu", "UDP", 7200); _router = u; _rport = port; var ip := u.query_external_address()
@@ -116,7 +117,7 @@ func _send_enemies(g: Node) -> void:
 	for pid in peers:
 		if not puppets.has(pid): continue
 		var c: Vector3 = puppets[pid].global_position; var a := PackedFloat32Array()
-		for e in g.get_tree().get_nodes_in_group("enemy"):
+		for e in Enemy.all:
 			if e.alive() and e.global_position.distance_to(c) < 150.0 and a.size() < 400: a.append_array([e.nid, EK.find(e.type), e.lv, e.global_position.x, e.global_position.y, e.global_position.z, e.rotation.y, e.nspd, e.hp, e.mhp, e.poise, e.tagn])
 		rpc_id(pid, "c_enemies", a)
 @rpc("authority", "unreliable_ordered", "call_remote", 1) func c_enemies(a: PackedFloat32Array) -> void:
@@ -146,8 +147,8 @@ func _send_enemies(g: Node) -> void:
 	if g == null or not g.ready_ or not peers.has(id) or s.size() != 9 or not s[0] is Vector3 or not (s[0] as Vector3).is_finite(): return
 	if not puppets.has(id): var p := Remote.new(); p.pname = peers[id].n; g.add_child(p); p.global_position = s[0]; puppets[id] = p
 	puppets[id].apply(s)
-func slash(id: String, k: String, th: float) -> void: if online: rpc("p_slash", id, k, th)
-@rpc("any_peer", "unreliable") func p_slash(id: String, k: String, th: float) -> void: var w := multiplayer.get_remote_sender_id(); if puppets.has(w) and DB.HEROES.has(id) and DB.STRIKE.has(k): puppets[w].slash(id, k, clampf(th, .02, 1.0))
+func act(clip: String, tc: float, el: String, big: bool) -> void: if online: rpc("p_act", clip, tc, el, big)
+@rpc("any_peer", "unreliable") func p_act(clip: String, tc: float, el: String, big: bool) -> void: var w := multiplayer.get_remote_sender_id(); if puppets.has(w) and DB.EL.has(el) and is_finite(tc): puppets[w].act(clip.left(24), clampf(tc, .03, 2.0), el, big)
 
 # ---------------------------------------------------------------- combat replication
 func enemy_attack(e: Node3D, i: int, tp: Vector3) -> void: e.begin_attack(i, tp); if online: rpc("c_attack", e.nid, i, tp)
@@ -165,7 +166,7 @@ func request_wave(types: Array, p: Vector3, lv: int, tag: String) -> void:
 	if is_host(): Game.inst.spawn_wave(types, p, lv, tag)
 	else: rpc_id(1, "s_wave", types, p, lv, tag)
 @rpc("any_peer", "reliable") func s_wave(types: Array, p: Vector3, lv: int, tag: String) -> void:
-	if multiplayer.is_server() and types.size() <= 8 and get_tree().get_nodes_in_group("enemy").size() < 90 and types.all(func(x): return DB.ENEMIES.has(x)): Game.inst.spawn_wave(types, p, clampi(lv, 1, 60), tag.left(24))
+	if multiplayer.is_server() and types.size() <= 8 and Enemy.all.size() < 70 and types.all(func(x): return DB.ENEMIES.has(x)): Game.inst.spawn_wave(types, p, clampi(lv, 1, 60), tag.left(24))
 
 # ---------------------------------------------------------------- chat
 static func clean(s: String, n: int) -> String: return s.replace("[", "(").replace("]", ")").replace("\n", " ").strip_edges().left(n)

@@ -1,362 +1,236 @@
 class_name World extends Node3D
-## Builds the whole open world from baked data: terrain, city, foliage, sky, lights and collision.
-signal progress(p: float, what: String)
-const CELL := 64.0
-const BLOCK_MESHCOL := ["palace", "bridge", "teahouse", "gatehouse", "riftgate", "shrine", "gantry", "billboard", "ote_platform", "ote_stairs", "tower_galata"]
-const TREES := {"island_tree_02": 23.4, "fir_tree_01": 18.8, "jacaranda_tree": 17.5, "fir_sapling_medium": 8.8, "tree_small_02": 12.4}
-const NOCOL := ["fern_02", "shrub_02", "shrub_03", "flower_gazania", "periwinkle_plant", "wild_rooibos_bush", "searsia_lucida", "grate", "water_manhole_cover", "exterior_aircon_unit", "streetlight_glow", "cardboard_box_01"]
-const ROCKS := ["namaqualand_cliff_01", "namaqualand_cliff_02", "coastal_cliff_01", "coastal_cliff_04", "mountainside", "rock_face_01", "boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_05", "rock_moss_set_01#0", "rock_moss_set_01#1", "rock_moss_set_01#2", "rock_moss_set_02#0", "dead_tree_trunk", "dead_tree_trunk_02"]
+## The Ash Age: baked chunks, height field, sky and mood of every region, the things a wanderer can touch.
 static var inst: World
-var layout := {}
-var pts := {}
-var H := PackedFloat32Array()
-var hx0 := 0.0; var hz0 := 0.0; var hst := 2.0; var hnx := 0; var hnz := 0
-var hour := 16.6
-var day_speed := 1.0 / 90.0 # hours per second
-var weather := "acik"; var rain := 0.0; var rain_t := 0.0; var weather_timer := 240.0
-var env: Environment; var sun: DirectionalLight3D; var sky_mat: ShaderMaterial; var we: WorldEnvironment
-var water: MeshInstance3D; var grass: MultiMeshInstance3D; var rain_fx: GPUParticles3D
-var lamp_pool: Array[OmniLight3D] = []
-var lamp_pos := []
-var night := 0.0
-var _shapes := []; var _bodies: Array[RID] = []
-var mesh_cache := {}
-var headless := DisplayServer.get_name() == "headless"
-var quality := 2
-var ote_env := false
-
-func gh(x: float, z: float) -> float:
-	var fx := clampf((x - hx0) / hst, 0.0, hnx - 1.001); var fz := clampf((z - hz0) / hst, 0.0, hnz - 1.001); var i := int(fx); var j := int(fz); var a := fx - i; var b := fz - j; var k := j * hnx + i
-	return lerpf(lerpf(H[k], H[k + 1], a), lerpf(H[k + hnx], H[k + hnx + 1], a), b)
-
-func ground(x: float, z: float) -> float:
-	var h := gh(x, z)
-	if absf(x) < 352.0 and absf(z) < 352.0: return 5.0
-	return h
-
-func build(q: int) -> void:
-	inst = self; quality = q; visible = false
-	progress.emit(.02, "Arazi verisi"); await get_tree().process_frame
-	var hj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/height.json")); hx0 = hj.x0; hz0 = hj.z0; hst = hj.step; hnx = int(hj.nx); hnz = int(hj.nz)
-	H = FileAccess.get_file_as_bytes("res://assets/world/height.bin").to_float32_array()
-	layout = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/layout.json")); pts = layout.points
-	if Game.inst and Game.inst.args.has("near"): # quick look at one neighbourhood: near=x:z:radius
-		var nq := String(Game.inst.args.near).split_floats(":"); var nc := Vector2(nq[0], nq[1]); layout.buildings = layout.buildings.filter(func(b): return nc.distance_to(Vector2(b.p[0], b.p[2])) < nq[2])
-		for gk in layout.groups: layout.groups[gk] = layout.groups[gk].filter(func(a): return nc.distance_to(Vector2(a[0], a[2])) < nq[2])
-		for gk in layout.groups.keys(): if layout.groups[gk].is_empty(): layout.groups.erase(gk)
-	_terrain_collision()
-	if Game.inst and Game.inst.args.has("lite"): _sky(); _lamps(); _rain(); visible = true; return # combat lab: light and sky only
-	if not headless: _sky(); _terrain(); _water(); _grass()
-	progress.emit(.18, "Yollar"); await get_tree().process_frame
-	_ground()
-	progress.emit(.25, "Binalar"); await get_tree().process_frame
-	await _buildings()
-	progress.emit(.55, "Şehir ve doğa"); await get_tree().process_frame
-	await _groups()
-	if not headless: _lamps(); _rain()
-	_bounds(); _motes(); visible = true
-	progress.emit(.95, "Hazırlanıyor"); await get_tree().process_frame
-
-# ------------------------------------------------------------------ terrain
-func _grid(n: int) -> ArrayMesh:
-	var st := 128.0 / n; var V := PackedVector3Array(); var U2 := PackedVector2Array(); var I := PackedInt32Array()
-	for j in n + 1:
-		for i in n + 1: V.append(Vector3(i * st, 0, j * st)); U2.append(Vector2.ZERO)
-	for j in n:
-		for i in n: var a := j * (n + 1) + i; I.append_array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1])
-	for e in 4:
-		var b := V.size()
-		for i in n + 1:
-			var p := [Vector3(i * st, 0, 0), Vector3(128, 0, i * st), Vector3((n - i) * st, 0, 128), Vector3(0, 0, (n - i) * st)][e] as Vector3
-			V.append(p); U2.append(Vector2.ZERO); V.append(p); U2.append(Vector2(1, 0))
-		for i in n: var a := b + i * 2; I.append_array([a, a + 1, a + 2, a + 2, a + 1, a + 3])
-	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_TEX_UV2] = U2; A[Mesh.ARRAY_INDEX] = I
-	var N := PackedVector3Array(); N.resize(V.size()); N.fill(Vector3.UP); A[Mesh.ARRAY_NORMAL] = N
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); return m
-var hmap: ImageTexture
-func _terrain() -> void:
-	hmap = ImageTexture.create_from_image(Image.create_from_data(hnx, hnz, false, Image.FORMAT_RF, H.to_byte_array()))
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/terrain.gdshader")
-	m.set_shader_parameter("hmap", hmap); m.set_shader_parameter("splat", load("res://assets/world/splat.png")); m.set_shader_parameter("alb", load("res://assets/world/terrain_d.jpg")); m.set_shader_parameter("nrm", load("res://assets/world/terrain_n.jpg")); m.set_shader_parameter("orm", load("res://assets/world/terrain_o.jpg"))
-	m.set_shader_parameter("origin", Vector2(hx0, hz0)); m.set_shader_parameter("step_m", hst); m.set_shader_parameter("dim", Vector2(hnx, hnz))
-	var lods := [_grid(64), _grid(32), _grid(16)]; var rng := [[0.0, 230.0], [230.0, 560.0], [560.0, 0.0]]
-	for cz in 16:
-		for cx in 26:
-			var lo := 1e9; var hi := -1e9
-			for j in range(0, 65, 4):
-				for i in range(0, 65, 4): var h := H[(cz * 64 + j) * hnx + cx * 64 + i]; lo = minf(lo, h); hi = maxf(hi, h)
-			if hi < -9.0: continue
-			var p := Vector3(hx0 + cx * 128.0, 0, hz0 + cz * 128.0)
-			for l in 3:
-				var mi := MeshInstance3D.new(); mi.mesh = lods[l]; mi.material_override = m; mi.position = p; mi.custom_aabb = AABB(Vector3(0, lo - 6, 0), Vector3(128, hi - lo + 8, 128)); mi.visibility_range_begin = rng[l][0]; mi.visibility_range_end = rng[l][1]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if l == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
-
-func _terrain_collision() -> void:
-	for cz in 16:
-		for cx in 26:
-			var d := PackedFloat32Array(); d.resize(65 * 65); var hi := -1e9
-			for j in 65:
-				var row := (cz * 64 + j) * hnx + cx * 64
-				for i in 65: var h := H[row + i]; d[j * 65 + i] = h / hst; hi = maxf(hi, h)
-			if hi < -9.0: continue
-			var s := HeightMapShape3D.new(); s.map_width = 65; s.map_depth = 65; s.map_data = d
-			_static(s, Transform3D(Basis().scaled(Vector3.ONE * hst), Vector3(hx0 + cx * 128.0 + 64.0, 0, hz0 + cz * 128.0 + 64.0)), 1)
-
-func _static(s: Shape3D, t: Transform3D, layer := 1) -> void:
-	_shapes.append(s); var b := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC); PhysicsServer3D.body_set_space(b, get_world_3d().space)
-	PhysicsServer3D.body_set_collision_layer(b, layer); PhysicsServer3D.body_set_collision_mask(b, 0); PhysicsServer3D.body_add_shape(b, s.get_rid(), Transform3D(Basis().scaled(t.basis.get_scale()), Vector3.ZERO)); PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(t.basis.orthonormalized(), t.origin)); PhysicsServer3D.body_attach_object_instance_id(b, get_instance_id()); _bodies.append(b)
-func box(c: Vector3, s: Vector3, yaw := 0.0) -> void:
-	var b := BoxShape3D.new(); b.size = s; _static(b, Transform3D(Basis(Vector3.UP, yaw), c))
-func _exit_tree() -> void:
-	for b in _bodies: PhysicsServer3D.free_rid(b)
-	if inst == self: inst = null
-
-func _bounds() -> void:
-	for a in [[Vector3(-1500, 150, 0), Vector3(20, 500, 2200)], [Vector3(1740, 150, 0), Vector3(20, 500, 2200)], [Vector3(120, 150, -990), Vector3(3400, 500, 20)], [Vector3(120, 150, 990), Vector3(3400, 500, 20)]]: box(a[0], a[1])
-
-func _ground() -> void:
-	var g: Node3D = load("res://assets/world/ground.glb").instantiate()
-	if not headless: MatLib.bind(g)
-	for m in g.find_children("*", "MeshInstance3D", true, false):
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 1400.0
-		if m.name == "highway": _static(m.mesh.create_trimesh_shape(), Transform3D())
-	if headless: g.queue_free()
-	else: add_child(g)
-	box(Vector3(0, 3.5, 0), Vector3(704, 3.0, 704)); box(Vector3(900, 20.5, 48), Vector3(216, 3.0, 214))
-	for i in 7: # kerbed blocks with sloped rims so feet and wheels climb them
-		for j in 7:
-			var c := ConvexPolygonShape3D.new(); var P := PackedVector3Array()
-			for sx in [-1, 1]:
-				for sz in [-1, 1]: P.append(Vector3(sx * 40.25, -.3, sz * 40.25)); P.append(Vector3(sx * 39.8, .15, sz * 39.8))
-			c.points = P; _static(c, Transform3D(Basis(), Vector3(-288 + 96 * i, 5, -288 + 96 * j)))
-	box(Vector3(-348, 5.0, 0), Vector3(8, .3, 704)); box(Vector3(0, 5.0, 348), Vector3(704, .3, 8)); box(Vector3(0, 5.0, -348), Vector3(704, .3, 8))
-
-# ------------------------------------------------------------------ buildings
-func mesh_of(id: String) -> Array:
-	## returns [[mesh, local transform], ...] for a model id ("name" or "name#part")
-	if mesh_cache.has(id): return mesh_cache[id]
-	var n := id.split("#")[0]; var part := int(id.split("#")[1]) if id.contains("#") else -1; var path := "res://assets/env/%s/%s.gltf" % [n, n]
-	var own := false
-	for f in ["city", "mach"]:
-		if ResourceLoader.exists("res://assets/%s/%s.glb" % [f, n]): path = "res://assets/%s/%s.glb" % [f, n]; own = true
-	if not ResourceLoader.exists(path): push_warning("missing model " + id); mesh_cache[id] = []; return []
-	var s: Node3D = load(path).instantiate(); var out := []; var k := 0
-	for m in s.find_children("*", "MeshInstance3D", true, false):
-		var t: Transform3D = m.transform; var p: Node = m.get_parent()
-		while p != s and p is Node3D: t = p.transform * t; p = p.get_parent()
-		if part < 0 or part == k: out.append([m.mesh, t if part < 0 else Transform3D(t.basis, Vector3.ZERO)])
-		k += 1
-	s.free()
-	if not headless:
-		for o in out:
-			if own: MatLib.bind_mesh(o[0])
-			else: _fix_env(o[0], n)
-	mesh_cache[id] = out
-	return out
-
-func _fix_env(mesh: Mesh, n: String) -> void:
-	if mesh.has_meta("fixed"): return
-	mesh.set_meta("fixed", true)
-	for i in mesh.get_surface_count():
-		var m := mesh.surface_get_material(i)
-		if m == null: continue
-		if m.resource_name.begins_with("leaf_"):
-			var s := ShaderMaterial.new(); s.shader = load("res://shaders/leaf.gdshader"); s.set_shader_parameter("tex", load("res://assets/env/%s/%s_leaf.png" % [n, n])); s.set_shader_parameter("sway", .06 if n != "fir_tree_01" else .035)
-			if TREES.has(n) and not n.begins_with("fir"): s.set_shader_parameter("crown", mesh.get_aabb().size.y)
-			mesh.surface_set_material(i, s)
-		elif m is BaseMaterial3D:
-			if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = .4; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = Color(.18, .2, .12)
-			m.metallic_specular = .4
-
-func _buildings() -> void:
-	var n := 0; var tot: int = layout.buildings.size()
-	for b in layout.buildings:
-		var id: String = b.m; var t := Transform3D(Basis(Vector3.UP, deg_to_rad(b.r)), Vector3(b.p[0], b.p[1], b.p[2])); var ms := mesh_of(id)
-		if ms.is_empty(): continue
-		var bb: AABB = ms[0][0].get_aabb(); var small := id in ["container", "tent", "quay", "wallseg", "billboard"] or id.begins_with("neon")
-		if not headless:
-			for m in ms:
-				var mi := MeshInstance3D.new(); mi.mesh = m[0]; mi.transform = t * m[1]; add_child(mi)
-				mi.visibility_range_end = 260.0 if id.begins_with("neon") else 520.0 if id in ["container", "tent"] else 0.0
-				mi.lod_bias = .7 if id.begins_with("apt") or id.begins_with("fac") else 1.0
-				if b.has("c"): mi.set_instance_shader_parameter("paint", Color(b.c[0], b.c[1], b.c[2], b.c[3]))
-			if id.begins_with("neon"): lamp_pos.append([t * Vector3(0, -2.6, 1.4), NEON[int(id.right(1)) % NEON.size()], 15.0, 7.5])
-			elif id.begins_with("apt") or id.begins_with("tower"): # shop fronts spill colour on the pavement
-				var hz := bb.size.z * .5; for sx in [-.28, .28]: lamp_pos.append([t * Vector3(bb.size.x * sx, 2.7, hz + 1.7), [Color(1, .84, .62), NEON[(n * 3 + int(sx * 10)) % NEON.size()]][0 if (n + int(sx > 0)) % 3 == 0 else 1], 11.0, 4.6])
-			if not small and not id in BLOCK_MESHCOL and not id in ["silo", "tank", "fountain"]:
-				var oc := OccluderInstance3D.new(); var bo := BoxOccluder3D.new(); bo.size = bb.size * Vector3(.82, .84, .82); oc.occluder = bo; oc.transform = t.translated_local(Vector3(0, bb.size.y * .42, 0)); add_child(oc)
-		if id in BLOCK_MESHCOL:
-			if not _tri.has(id): _tri[id] = ms[0][0].create_trimesh_shape(); _tri[id].backface_collision = true
-			_static(_tri[id], t)
-		elif id in ["silo", "tank", "fountain"]:
-			var c := CylinderShape3D.new(); c.radius = minf(bb.size.x, bb.size.z) * .5; c.height = bb.size.y if id != "fountain" else 1.6; _static(c, t.translated_local(Vector3(0, c.height * .5, 0)))
-		elif not id.begins_with("neon"):
-			var c := bb.get_center(); var s := bb.size
-			if id.begins_with("apt") or id.begins_with("fac"): s.x -= .7; s.z -= .7; s.y *= .8; c.y = s.y * .5; c.x = 0; c.z = 0
-			box(t * c, s, deg_to_rad(b.r))
-		n += 1
-		if n % 60 == 0: progress.emit(.25 + .3 * n / tot, "Binalar"); await get_tree().process_frame
-var _tri := {}
-const NEON := [Color(1, .16, .50), Color(.10, .72, 1), Color(.62, .25, 1), Color(1, .48, .12), Color(.10, 1, .72), Color(1, .22, .24), Color(.25, .45, 1), Color(1, .30, .80)]
-
-func _imp_mesh(n: String) -> Mesh:
-	var S: float = TREES[n]; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for q in 2:
-		var r := Vector3(1, 0, 0) if q == 0 else Vector3(0, 0, -1); var nn := Vector3(0, 0, 1) if q == 0 else Vector3(1, 0, 0); var u := q * .5
-		var P := [[-r * S * .5, Vector2(u, 1)], [r * S * .5, Vector2(u + .5, 1)], [r * S * .5 + Vector3.UP * S, Vector2(u + .5, 0)], [-r * S * .5 + Vector3.UP * S, Vector2(u, 0)]]
-		for i in [0, 2, 1, 0, 3, 2]: st.set_normal(nn); st.set_uv(P[i][1]); st.add_vertex(P[i][0])
-	var m := st.commit(); var s := ShaderMaterial.new(); s.shader = load("res://shaders/impostor.gdshader"); s.set_shader_parameter("tex", load("res://assets/env/%s_imp/%s_imp.png" % [n, n])); m.surface_set_material(0, s); return m
-
-func _groups() -> void:
-	var done := 0; var tot: int = layout.groups.size()
-	for id: String in layout.groups:
-		var arr: Array = layout.groups[id]; var ms := mesh_of(id)
-		done += 1
-		if ms.is_empty(): continue
-		var bb: AABB = ms[0][1] * ms[0][0].get_aabb()
-		for k in range(1, ms.size()): bb = bb.merge(ms[k][1] * ms[k][0].get_aabb())
-		var size := bb.size.length(); var tree := TREES.has(id); var cells := {}
-		var full: float = {0: 45.0, 1: 70.0, 2: 105.0, 3: 160.0}[quality]
-		var vis: float = full if tree else clampf(size * 60.0, 60.0, 900.0) * [.5, .7, 1.0, 1.3][quality]
-		for a in arr:
-			var t := Transform3D(Basis(Vector3.UP, deg_to_rad(a[3])).scaled(Vector3.ONE * a[4]), Vector3(a[0], a[1], a[2])); var key := Vector2i(floori(a[0] / CELL), floori(a[2] / CELL))
-			if not cells.has(key): cells[key] = []
-			cells[key].append(t)
-			if id in NOCOL: continue
-			if tree or id == "quiver_tree_01": var c := CylinderShape3D.new(); c.radius = .28 * a[4]; c.height = 5.0; _static(c, Transform3D(Basis(), t.origin + Vector3(0, 2.5, 0)))
-			elif id in ROCKS:
-				if not _tri.has(id): _tri[id] = ms[0][0].create_trimesh_shape(); _tri[id].backface_collision = true
-				_static(_tri[id], t * ms[0][1])
-			elif id in ["streetlight", "trafficlight", "bollard", "street_lamp_01"]: var c := CylinderShape3D.new(); c.radius = .16; c.height = 5.0; _static(c, Transform3D(Basis(), t.origin + Vector3(0, 2.5, 0)))
-			else: box(t * bb.get_center(), bb.size * a[4], deg_to_rad(a[3]))
-		if headless: continue
-		var imp: Mesh = _imp_mesh(id) if tree else null
-		for key in cells:
-			var L: Array = cells[key]; var o := Vector3((key.x + .5) * CELL, L[0].origin.y, (key.y + .5) * CELL)
-			for m in ms: _mm(m[0], L, m[1], o, 0.0, vis + CELL * .5, size > .8, [2.0, 4.0, 10.0, 24.0][quality] if tree or id in NOCOL else 1.0)
-			if imp: _mm(imp, L, Transform3D(), o, vis + CELL * .5, 0.0, false)
-		if done % 6 == 0: progress.emit(.55 + .38 * done / tot, "Şehir ve doğa"); await get_tree().process_frame
-
-func _mm(mesh: Mesh, L: Array, local: Transform3D, o: Vector3, a: float, b: float, shadow: bool, lod := 1.0) -> void:
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = L.size()
-	for i in L.size(): var t: Transform3D = L[i] * local; t.origin -= o; mm.set_instance_transform(i, t)
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = o; mi.visibility_range_begin = a; mi.visibility_range_end = b; mi.lod_bias = lod; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
-
-# ------------------------------------------------------------------ sea, grass, rain, lamps
-func _water() -> void:
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var R := [0.0, 8, 16, 26, 40, 60, 90, 130, 190, 280, 420, 700, 1300, 2600, 6000]; var n := 64
-	for k in R.size() - 1:
-		for i in n:
-			var a := TAU * i / n; var b := TAU * (i + 1) / n; var p := func(r, t): return Vector3(cos(t) * r, 0, sin(t) * r)
-			for v in [p.call(R[k], a), p.call(R[k + 1], a), p.call(R[k + 1], b), p.call(R[k], a), p.call(R[k + 1], b), p.call(R[k], b)]: st.set_normal(Vector3.UP); st.add_vertex(v)
-	water = MeshInstance3D.new(); water.mesh = st.commit(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/water.gdshader")
-	var nz := FastNoiseLite.new(); nz.frequency = .012; nz.fractal_octaves = 4; var nt := NoiseTexture2D.new(); nt.width = 512; nt.height = 512; nt.seamless = true; nt.as_normal_map = true; nt.bump_strength = 6.0; nt.generate_mipmaps = true; nt.noise = nz
-	m.set_shader_parameter("nm", nt); m.set_shader_parameter("simple", quality == 0 or RenderingServer.get_current_rendering_method() == "mobile"); water.material_override = m; water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; water.extra_cull_margin = 16000.0; add_child(water)
-
-func _grass() -> void:
-	var cnt: int = [0, 9000, 26000, 52000][quality]
-	if cnt == 0: return
-	var span: float = [0, 40.0, 60.0, 84.0][quality]; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 4
-	for b in 7:
-		var a := r.randf() * TAU; var o := Vector3(r.randf_range(-.16, .16), 0, r.randf_range(-.16, .16)); var d := Vector3(cos(a), 0, sin(a)); var s := Vector3(-d.z, 0, d.x) * r.randf_range(.008, .014); var h := r.randf_range(.28, .62); var bend := d * r.randf_range(.05, .22)
-		var P := [[o - s, 0.0], [o + s, 0.0], [o + s * .8 + bend * .3 + Vector3.UP * h * .55, .55], [o - s * .8 + bend * .3 + Vector3.UP * h * .55, .55], [o + bend + Vector3.UP * h, 1.0]]
-		for i in [0, 1, 2, 0, 2, 3, 3, 2, 4]: st.set_normal(Vector3.UP); st.set_uv(Vector2(0, P[i][1])); st.add_vertex(P[i][0])
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/grass.gdshader"); m.set_shader_parameter("hmap", hmap); m.set_shader_parameter("splat", load("res://assets/world/splat.png")); m.set_shader_parameter("origin", Vector2(hx0, hz0)); m.set_shader_parameter("dim", Vector2(hnx, hnz)); m.set_shader_parameter("span", span); m.set_shader_parameter("parks", [Vector4(0, -288, 35, 5.2), Vector4(-96, 192, 35, 5.2)])
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = st.commit(); mm.instance_count = cnt
-	for i in cnt: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf() * span, 0, r.randf() * span)))
-	grass = MultiMeshInstance3D.new(); grass.multimesh = mm; grass.material_override = m; grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; grass.custom_aabb = AABB(Vector3(-4000, -100, -4000), Vector3(8000, 800, 8000)); add_child(grass)
-
-func _rain() -> void:
-	rain_fx = GPUParticles3D.new(); var p := ParticleProcessMaterial.new(); p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(18, 1, 18); p.direction = Vector3(.08, -1, 0); p.spread = 2; p.initial_velocity_min = 22; p.initial_velocity_max = 28; p.gravity = Vector3.ZERO
-	var q := QuadMesh.new(); q.size = Vector2(.012, .55); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(.75, .82, .9, .22); m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y; q.material = m
-	rain_fx.process_material = p; rain_fx.draw_pass_1 = q; rain_fx.amount = [600, 1500, 3500, 6000][quality]; rain_fx.lifetime = .8; rain_fx.emitting = false; rain_fx.visibility_aabb = AABB(Vector3(-20, -24, -20), Vector3(40, 30, 40)); add_child(rain_fx)
-
-## Drifting petals by day, glowing embers at night: a little life in every frame.
-var motes: GPUParticles3D; var _mm_: StandardMaterial3D
-func _motes() -> void:
-	if headless or quality == 0: return
-	motes = GPUParticles3D.new(); var p := ParticleProcessMaterial.new(); p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(16, 4, 16); p.direction = Vector3(1, -.25, .3); p.spread = 30; p.initial_velocity_min = .3; p.initial_velocity_max = 1.1; p.gravity = Vector3(0, -.12, 0); p.angle_min = 0; p.angle_max = 360; p.angular_velocity_min = -90; p.angular_velocity_max = 90; p.scale_min = .5; p.scale_max = 1.5; p.turbulence_enabled = true; p.turbulence_noise_strength = .5; p.turbulence_noise_scale = 3.0; p.turbulence_influence_min = .05; p.turbulence_influence_max = .2
-	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, .15, .8, 1.0]); g.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]); var gt := GradientTexture1D.new(); gt.gradient = g; p.color_ramp = gt
-	_mm_ = StandardMaterial3D.new(); _mm_.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _mm_.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; _mm_.vertex_color_use_as_albedo = true; _mm_.albedo_texture = load("res://assets/fx/petal.png"); _mm_.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _mm_.cull_mode = BaseMaterial3D.CULL_DISABLED; _mm_.proximity_fade_enabled = false
-	var q := QuadMesh.new(); q.size = Vector2(.075, .075); q.material = _mm_; motes.process_material = p; motes.draw_pass_1 = q; motes.amount = [0, 60, 130, 220][quality]; motes.lifetime = 9.0; motes.preprocess = 5.0; motes.visibility_aabb = AABB(Vector3(-24, -12, -24), Vector3(48, 24, 48)); add_child(motes)
-
-func _lamps() -> void:
-	for l in layout.lights: lamp_pos.append([Vector3(l[0], l[1], l[2]), Color(1, .72, .42), 21.0, 9.0])
-	for i in [0, 8, 22, 40][quality]:
-		var o := OmniLight3D.new(); o.light_color = Color(1, .78, .52); o.omni_range = 17.0; o.omni_attenuation = 1.3; o.light_energy = 0.0; o.shadow_enabled = i < [0, 0, 2, 5][quality]; o.light_specular = .8; o.distance_fade_enabled = true; o.distance_fade_begin = 70; o.distance_fade_length = 30; add_child(o); lamp_pool.append(o)
-
-# ------------------------------------------------------------------ sky and time
-const KEYS := [ # hour, sky, sky energy, sun colour, sun energy, fog colour, fog density, night
-	[0.0, "night", .55, Color(.45, .58, .95), .16, Color(.022, .034, .062), .0011, 1.0], [4.8, "night", .55, Color(.45, .58, .95), .16, Color(.025, .038, .07), .0013, 1.0], [6.3, "dawn", .95, Color(1, .66, .42), 1.1, Color(.52, .40, .38), .0016, .35], [8.0, "day", 1.0, Color(1, .92, .8), 2.0, Color(.56, .66, .78), .0008, 0.0],
-	[13.0, "day", 1.0, Color(1, .97, .9), 2.4, Color(.56, .68, .82), .0006, 0.0], [17.0, "day", 1.0, Color(1, .88, .7), 2.0, Color(.62, .62, .66), .0008, 0.0], [18.8, "dusk", 1.0, Color(1, .56, .3), 1.3, Color(.58, .36, .30), .0014, .45], [20.2, "night", .75, Color(.5, .55, .9), .25, Color(.06, .055, .10), .0013, .95], [24.0, "night", .55, Color(.45, .58, .95), .16, Color(.022, .034, .062), .0011, 1.0]]
-var _skies := {}
+signal progress(p: float, what: String)
+const W := "res://assets/world/"; const LAKE := 5.6
+const REG := [ # name, subtitle, centre x z, radius, mood, music, ambience
+	["KANDİLKALE", "Kaburgaların altındaki son şehir", 0, 0, 190, "kandil", "sehir_gece", {"amb_city": .5, "amb_wind": .25}],
+	["FISILTI ORMANI", "Ağaçlar isimleri unutmaz", 368, -120, 205, "orman", "orman", {"amb_forest": .8, "amb_night": .5}],
+	["KOR YARIĞI", "Anka'nın kanadığı yer", -372, -50, 205, "yarik", "corak", {"amb_wind": .8}],
+	["BATIK MANASTIR", "Dualar suyun altında kaldı", 330, 318, 165, "manastir", "saray", {"amb_sea": .35, "amb_wind": .4, "amb_night": .3}],
+	["KAFATASI TAHTI", "İlk kül buraya düştü", 0, -470, 105, "yuva", "saray", {"amb_wind": 1.0}],
+	["ANKA'NIN BOYNU", "Kimse geri dönmedi", 0, -290, 130, "yuva", "corak", {"amb_wind": .9}],
+	["TARİKAT OCAĞI", "Son Nefes'in dövüldüğü yer", -250, 118, 64, "ova", "tema", {"amb_wind": .4}],
+	["KÜL KIYISI", "Denizin yandığı köy", -96, 462, 62, "ova", "corak", {"amb_sea": .7, "amb_wind": .6}]]
+var arena := false; var headless := DisplayServer.get_name() == "headless"; var pts := {}; var night := .35; var hour := 21.0; var weather := "kul"; var weather_timer := 0.0; var ote_env: bool: get = _in_set
+var env: Environment; var sun: DirectionalLight3D
+var H: PackedFloat32Array; var surf: PackedByteArray; var data := {}; var q := 2; var mat: ShaderMaterial; var pmat: ShaderMaterial; var tmat: ShaderMaterial; var fmat: ShaderMaterial; var gfmat: ShaderMaterial; var smat: ShaderMaterial; var lights: PackedFloat32Array; var small := []; var grass := []; var pool := []; var parts := {}; var mood_now := {}; var mood_force := ""; var sky: WorldEnvironment; var _lt := 0.0; var _mk := ""; var _mt := {}; var _isl := {}
+func _init() -> void: inst = self
+# ---------------------------------------------------------------- story sets far above the map
+var set_ := ""; var snap_mood := false; var land: Node3D; var sets := {}; var _set_data := {}; const SET_Y := {"mahzen": 1200.0, "ote": 1600.0}
+func _in_set() -> bool: return set_ != ""
+func set_org(n := "?") -> Vector3: return Vector3(0, SET_Y.get(set_ if n == "?" else n, 0.0), 0)
+func use_set(n: String) -> void:
+	if n == set_ or arena: return
+	if n != "" and not sets.has(n): _make_set(n)
+	set_ = n; for k in sets: sets[k].visible = k == n
+	if land: land.visible = n == ""
+	for i in grass: i[0].visible = n == ""
+	if mist: mist.visible = n == ""
+	snap_mood = true
+func _make_set(n: String) -> void:
+	if _set_data.is_empty(): _set_data = JSON.parse_string(FileAccess.get_file_as_string(W + "sets.json"))
+	var d: Dictionary = _set_data[n]; var r := Node3D.new(); r.name = n; r.position = set_org(n); add_child(r); sets[n] = r; var b := StaticBody3D.new(); r.add_child(b)
+	for h in d.hull:
+		var v := PackedVector3Array(); var bb := AABB(Vector3(h[0][0], h[0][1], h[0][2]), Vector3.ZERO)
+		for p in h: v.append(Vector3(p[0], p[1], p[2])); bb = bb.expand(v[-1])
+		if v.size() < 4 or bb.size.length() < .3: continue
+		var s := ConvexPolygonShape3D.new(); s.points = v; var c := CollisionShape3D.new(); c.shape = s; b.add_child(c)
+	var la := PackedFloat32Array(); for l in d.light: la.append_array([l[0], l[1] + r.position.y, l[2], l[3], l[4], l[5], l[6]])
+	_set_data[n + "_l"] = la
+	if headless: return
+	_mi(load(W + "s/%s.res" % n), mat, r)
+	if n == "mahzen":
+		var gm := StandardMaterial3D.new(); gm.albedo_color = Color(.75, .62, .55, .10); gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; gm.roughness = .06; gm.metallic_specular = .9; gm.emission_enabled = true; gm.emission = Color(1, .35, .1); gm.emission_energy_multiplier = .035; var qm := QuadMesh.new(); qm.size = Vector2(1.18, 2.24)
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = qm; mm.instance_count = d.glass.size(); for i in d.glass.size(): var q: Array = d.glass[i]; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, q[3]), Vector3(q[0], q[1], q[2])))
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = gm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; r.add_child(mi)
+		for q in d.glass: if int(q[4]) == 47: var t := Label3D.new(); t.text = String(G.s.name).to_upper(); t.font = UiKit.font("title"); t.font_size = 72; t.pixel_size = .0042; t.modulate = Color(.92, .84, .78, .9); t.position = Vector3(q[0], 1.5, q[2]) + Basis(Vector3.UP, q[3]) * Vector3(0, 0, .02); t.rotation = Vector3(0, q[3], .09); t.shaded = false; t.double_sided = true; r.add_child(t)
+	else: # black mirror water around the arena
+		var pm := PlaneMesh.new(); pm.size = Vector2(1400, 1400); var m := ShaderMaterial.new(); m.shader = load("res://shaders/sea.gdshader"); m.set_shader_parameter("nz", env.sky.sky_material.get_shader_parameter("nz")); m.set_shader_parameter("lake", 1.0); var wa := _mi(pm, m, r); wa.position.y = -1.2; wa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func build(q_: int) -> void:
+	q = q_
+	if arena: _arena(); apply_quality(q); await get_tree().process_frame; return
+	land = Node3D.new(); land.name = "Land"; add_child(land); data = JSON.parse_string(FileAccess.get_file_as_string(W + "world.json")); pts = data.pts
+	var f := FileAccess.open(W + "world.dat", FileAccess.READ); H = f.get_buffer(1025 * 1025 * 4).to_float32_array(); surf = f.get_buffer(1025 * 1025); var nl := f.get_32(); lights = f.get_buffer(nl * 28).to_float32_array()
+	_collide(f); await _step(.1, "Kemikler diziliyor")
+	if headless: _instances(); return
+	_mats(); var list := []; for d in ["c", "t", "i"]: for n in ResourceLoader.list_directory(W + d): list.append(W + d + "/" + n)
+	for p in list: ResourceLoader.load_threaded_request(p)
+	var i := 0; var res := {}
+	for p in list: res[p] = ResourceLoader.load_threaded_get(p); i += 1; if i % 40 == 0: await _step(.1 + .5 * i / list.size(), "Kandilkale'nin fenerleri yakılıyor" if i < 200 else "Ormanın sesi dinleniyor")
+	for p in res:
+		var k: String = p.get_file().get_basename()
+		if "/c/" in p: _mi(res[p], mat).name = k
+		elif "/t/" in p: var c := k.split("_"); var tm := _mi(res[p], tmat); tm.position = Vector3(int(c[0]) * 80 - 640, 0, int(c[1]) * 80 - 640); tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else: mesh_[k] = res[p]
+	_instances(); _occluders(); await _step(.7, "Kül savruluyor"); _sky(); _seas(); _grass(); _motes(); _ores(); apply_quality(q); await _step(.78, "Ruhlar uyanıyor")
+var mesh_ := {}
+func _step(p: float, t: String) -> void: progress.emit(p, t); await get_tree().process_frame
+func _mi(m: Mesh, mt: Material, par: Node = null) -> MeshInstance3D: var i := MeshInstance3D.new(); i.mesh = m; i.material_override = mt; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; (par if par else land if land else self).add_child(i); return i
+func _mats() -> void:
+	var a: TextureLayered = load(W + "arr_a.png"); var n: TextureLayered = load(W + "arr_n.png"); var mk := func(s: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % s); return m
+	mat = mk.call("world"); pmat = mk.call("world"); tmat = mk.call("terrain"); for m in [mat, pmat, tmat]: m.set_shader_parameter("ta", a); m.set_shader_parameter("tn", n)
+	pmat.set_shader_parameter("prop", true); for t in ["w0", "w1", "tnorm"]: tmat.set_shader_parameter(t, load(W + t + ".png"))
+	fmat = mk.call("folia"); gfmat = mk.call("folia"); gfmat.set_shader_parameter("ground", true); for m in [fmat, gfmat]: m.set_shader_parameter("ta", load(W + "folia.png")); m.set_shader_parameter("tg", load(W + "folia_g.png"))
+# ---------------------------------------------------------------- physics
+func height(x: float, z: float) -> float:
+	var gx := clampf((x + 640.0) / 1.25, 0, 1023.99); var gz := clampf((z + 640.0) / 1.25, 0, 1023.99); var i := int(gx); var j := int(gz); var u := gx - i; var v := gz - j; var k := j * 1025 + i; return lerpf(lerpf(H[k], H[k + 1], u), lerpf(H[k + 1025], H[k + 1026], u), v)
+func _collide(f: FileAccess) -> void:
+	var b := StaticBody3D.new(); b.name = "Ground"; add_child(b)
+	for cz in 16: for cx in 16:
+		var a := PackedFloat32Array(); var top := -99.0; for z in 65: a.append_array(H.slice((cz * 64 + z) * 1025 + cx * 64, (cz * 64 + z) * 1025 + cx * 64 + 65))
+		for v in range(0, a.size(), 16): top = maxf(top, a[v])
+		if top < -2.0: continue
+		for i in a.size(): a[i] /= 1.25
+		var s := HeightMapShape3D.new(); s.map_width = 65; s.map_depth = 65; s.map_data = a; var c := CollisionShape3D.new(); c.shape = s; c.scale = Vector3.ONE * 1.25; c.position = Vector3(cx * 80 - 600, 0, cz * 80 - 600); b.add_child(c)
+	var walls := StaticBody3D.new(); walls.name = "Walls"; add_child(walls); var n := f.get_32()
+	for i in n:
+		var k := f.get_32(); var v: PackedVector3Array = f.get_buffer(k * 12).to_vector3_array(); var o := v[0]
+		for j in v.size(): v[j] -= o # hull points are kept local: large coordinates cost precision
+		var s := ConvexPolygonShape3D.new(); s.points = v; s.margin = .02; var c := CollisionShape3D.new(); c.shape = s; c.position = o; walls.add_child(c)
+func _instances() -> void:
+	var b := StaticBody3D.new(); b.name = "Props"; add_child(b); var far := {"tree": 0.0, "dead": 260.0, "mush": 150.0, "cry": 170.0, "rock": 150.0, "grav": 120.0, "fern": 60.0}; var ferns := {}
+	for t in data.inst:
+		var kind: String = t.substr(0, 4) if not t.begins_with("cry") else "cry"
+		for e in data.inst[t]:
+			var bs := Basis(Vector3.UP, e[3]).scaled(Vector3.ONE * float(e[4])); var p := Vector3(e[0], e[1], e[2])
+			if kind == "fern": var c := Vector2i(floori(e[0] / 64.0), floori(e[2] / 64.0)); if not ferns.has(c): ferns[c] = []
+			if kind == "fern": ferns[Vector2i(floori(e[0] / 64.0), floori(e[2] / 64.0))].append(Transform3D(bs, p)); continue
+			var col: Shape3D = null; var cp := p; var sc: float = e[4]
+			if kind == "rock":
+				if sc > .5 and data.hull.has(t):
+					var v := PackedVector3Array(); for w in data.hull[t][0]: v.append(bs * Vector3(w[0], w[1], w[2]))
+					col = ConvexPolygonShape3D.new(); col.points = v
+			elif kind == "grav": col = BoxShape3D.new(); col.size = Vector3(.7, 1.6, .3) * sc; cp.y += .5
+			else:
+				var sz: Array = {"tree": [2.0, 16.0], "dead": [.5, 5.0], "mush": [.34, 3.0]}.get(kind, [.8, 2.6]); col = CylinderShape3D.new(); col.radius = sz[0] * sc; col.height = sz[1] * sc; cp.y += col.height * .5 - .4
+			if col:
+				var c := CollisionShape3D.new(); c.shape = col; c.position = cp; b.add_child(c)
+				if kind == "grav": c.rotation.y = e[3]
+			if headless: continue
+			for sf in ["", "f"]:
+				if not mesh_.has(t + sf): continue
+				var m := _mi(mesh_[t + sf], pmat if sf == "" else fmat); m.transform = Transform3D(bs, p); var fr: float = far[kind] * (1.0 if kind != "rock" else clampf(sc * 1.4, .45, 1.8)); m.set_meta("far", fr); small.append(m); if sf == "f" and kind == "tree": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				if kind in ["grav", "mush"] or sc < .6 and kind == "rock": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if headless: return
+	for c in ferns: var mm2 := MultiMesh.new(); mm2.transform_format = MultiMesh.TRANSFORM_3D; mm2.mesh = mesh_["fernf"]; mm2.instance_count = ferns[c].size(); _fill(mm2, ferns[c]); var mi := MultiMeshInstance3D.new(); mi.multimesh = mm2; mi.material_override = gfmat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.set_meta("far", 100.0); add_child(mi); small.append(mi)
+	if mesh_.has("motherf"): _mi(mesh_["motherf"], fmat)
+func _fill(mm: MultiMesh, a: Array) -> void: for i in a.size(): mm.set_instance_transform(i, a[i])
+func _occluders() -> void:
+	var V := PackedVector3Array(); var I := PackedInt32Array(); var cells := {}
+	for o in data.occ:
+		var k := Vector2i(floori(o[0] / 96.0), floori(o[2] / 96.0)); if not cells.has(k): cells[k] = [PackedVector3Array(), PackedInt32Array()]
+		var a: Array = cells[k]; var bs := Basis(Vector3.UP, o[6]); var h := Vector3(o[3], o[4], o[5]) * .5; var n: int = a[0].size(); for s in 8: a[0].append(Vector3(o[0], o[1], o[2]) + bs * (h * Vector3(1 if s & 1 else -1, 1 if s & 2 else -1, 1 if s & 4 else -1)))
+		for t in [0, 1, 3, 0, 3, 2, 4, 7, 5, 4, 6, 7, 0, 5, 1, 0, 4, 5, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]: a[1].append(n + t)
+	for k in cells: var oc := ArrayOccluder3D.new(); oc.set_arrays(cells[k][0], cells[k][1]); var oi := OccluderInstance3D.new(); oi.occluder = oc; add_child(oi)
+# ---------------------------------------------------------------- sky, sea, grass, air
 func _sky() -> void:
-	we = WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we)
-	for s in ["day", "dusk", "night", "rain", "dawn"]: _skies[s] = load("res://assets/hdri/%s.hdr" % s)
-	sky_mat = ShaderMaterial.new(); sky_mat.shader = load("res://shaders/sky.gdshader"); var sky := Sky.new(); sky.sky_material = sky_mat; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
-	env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = .74; env.tonemap_white = 6.5; env.fog_enabled = true; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = .35; env.fog_height = 0.0; env.fog_height_density = 0.0
-	env.glow_enabled = true; env.glow_intensity = .75; env.glow_bloom = .05; env.glow_hdr_threshold = 1.35; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN; env.set_glow_level(0, .3); env.set_glow_level(1, .8); env.set_glow_level(2, 1.0); env.set_glow_level(3, .9); env.set_glow_level(4, .7); env.set_glow_level(5, .5)
-	env.adjustment_enabled = false
-	sun = DirectionalLight3D.new(); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 220.0; sun.directional_shadow_blend_splits = true; sun.shadow_blur = 1.2; sun.light_angular_distance = .5; sun.light_specular = .45; add_child(sun)
-	apply_quality(quality); update_sky(true)
-
-func apply_quality(q: int) -> void:
-	quality = q
-	if env == null: return
-	var fwd := RenderingServer.get_current_rendering_method() == "forward_plus"
-	env.ssao_enabled = q >= 1 and fwd; env.ssao_intensity = 2.8; env.ssao_radius = 1.4; env.ssil_enabled = q >= 3 and fwd; env.ssr_enabled = q >= 2 and fwd; env.ssr_max_steps = 48 if q < 3 else 80; env.ssr_fade_in = .1; env.ssr_fade_out = 1.6
-	env.volumetric_fog_enabled = q >= 2 and fwd; env.volumetric_fog_density = .0; env.volumetric_fog_length = 120.0; env.volumetric_fog_gi_inject = .4; env.volumetric_fog_anisotropy = .55
-	env.sdfgi_enabled = q >= 3 and fwd; env.sdfgi_use_occlusion = true; env.sdfgi_max_distance = 320.0
-	env.glow_enabled = q >= 1
-	sun.directional_shadow_max_distance = [70.0, 120.0, 200.0, 320.0][q]; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-
-var _sky_t := 0.0
-func update_sky(force := false) -> void:
-	if env == null: return
-	var k := 0
-	while k < KEYS.size() - 2 and hour >= KEYS[k + 1][0]: k += 1
-	var A: Array = KEYS[k]; var B: Array = KEYS[k + 1]; var t := clampf((hour - A[0]) / (B[0] - A[0]), 0, 1); t = smoothstep(0.0, 1.0, t)
-	var fog: Color = A[5].lerp(B[5], t); var en := lerpf(A[4], B[4], t); night = lerpf(A[7], B[7], t); var dens := lerpf(A[6], B[6], t) * .55
-	var a_tex: Texture2D = _skies[A[1]]; var b_tex: Texture2D = _skies[B[1]]; var ea: float = A[2]; var eb: float = B[2]
-	if rain > .01: # overcast slides over the clear sky
-		var re := lerpf(.75, .07, night); b_tex = _skies["rain"]; a_tex = _skies[A[1] if t < .5 else B[1]]; ea = lerpf(ea, B[2], t); eb = re; t = rain; en *= 1.0 - rain * .82; fog = fog.lerp(Color(.42, .46, .5) * lerpf(1.0, .09, night), rain); dens = lerpf(dens, .0034, rain)
-	if ote_env: a_tex = _skies["night"]; b_tex = a_tex; fog = Color(.10, .05, .16); dens = .003; en = .9; night = 1.0; ea = 1.4; eb = 1.4
-	sky_mat.set_shader_parameter("a", a_tex); sky_mat.set_shader_parameter("b", b_tex); sky_mat.set_shader_parameter("mixv", t); sky_mat.set_shader_parameter("ea", ea); sky_mat.set_shader_parameter("eb", eb); sky_mat.set_shader_parameter("horizon", fog); sky_mat.set_shader_parameter("hz", .55); sky_mat.set_shader_parameter("ote", 1.0 if ote_env else 0.0)
-	env.fog_light_color = fog; env.fog_density = dens; env.fog_sun_scatter = .12 * (1.0 - rain); env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = lerpf(1.0, 1.9, night); env.tonemap_exposure = lerpf(.74, .86, night); sky_mat.set_shader_parameter("nt", 0.0 if ote_env else night * (1.0 - rain * .5))
-	var golden := smoothstep(1.0, .55, A[3].lerp(B[3], clampf((hour - A[0]) / (B[0] - A[0]), 0, 1)).b) * (1.0 - night) * (1.0 - rain)
-	if env.volumetric_fog_enabled: env.volumetric_fog_density = lerpf(.0010, .014, clampf(rain * .6 + night * .30 + golden * .09, 0, 1)); env.volumetric_fog_albedo = Color(.8, .85, .9)
-	var sc: Color = A[3].lerp(B[3], clampf((hour - A[0]) / (B[0] - A[0]), 0, 1)); sun.light_color = sc; sun.light_energy = en
-	var day := clampf((hour - 5.8) / 13.4, 0.0, 1.0); var el := sin(day * PI) * 58.0 + 6.0; var az := lerpf(-105.0, 75.0, day)
-	if hour < 5.8 or hour > 19.2: el = 42.0; az = 40.0
-	sun.rotation_degrees = Vector3(-el, az, 0)
-	RenderingServer.global_shader_parameter_set("damp", lerpf(.16 + golden * .12, .62, night)); var rc := sc * en * .42 + Color(.45, .55, .8) * lerpf(.45, .62, night); RenderingServer.global_shader_parameter_set("rim_col", Vector3(rc.r, rc.g, rc.b))
-	RenderingServer.global_shader_parameter_set("night", night); RenderingServer.global_shader_parameter_set("wetness", smoothstep(0.0, .8, rain)); RenderingServer.global_shader_parameter_set("wind", lerpf(.8, 2.2, rain))
-
-var _lamp_t := 0.0
+	sky = SkyKit.make(q); env = sky.environment; add_child(sky); sun = DirectionalLight3D.new(); sun.basis = Basis.looking_at(-Vector3(.62, .60, -.42)); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 95.0; sun.directional_shadow_split_1 = .22; sun.directional_shadow_blend_splits = true; sun.shadow_bias = .06; sun.shadow_normal_bias = 1.6; sun.shadow_blur = 1.2; sun.light_angular_distance = 0.0; add_child(sun); mood_now = SkyKit.MOODS.ova.duplicate(); SkyKit.apply(env, sun, mood_now)
+	for i in 5: var l := OmniLight3D.new(); l.omni_range = 7.5; l.light_color = Color(1, .62, .32); l.shadow_enabled = false; l.visible = false; l.light_cull_mask = 2; add_child(l); pool.append(l)
+func _seas() -> void:
+	var nz: Texture2D = env.sky.sky_material.get_shader_parameter("nz")
+	for k in 2:
+		var pm: PrimitiveMesh = PlaneMesh.new() if k == 0 else CylinderMesh.new()
+		if k == 0: pm.size = Vector2(5200, 5200)
+		else: pm.top_radius = 166.0; pm.bottom_radius = 166.0; pm.height = .001; pm.cap_bottom = false; pm.rings = 0; pm.radial_segments = 48
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/sea.gdshader"); m.set_shader_parameter("nz", nz); m.set_shader_parameter("lake", float(k)); var i := _mi(pm, m); i.position = Vector3(0, .05, 0) if k == 0 else Vector3(330, LAKE, 318); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func _grass() -> void:
+	var im := Image.create_from_data(1025, 1025, false, Image.FORMAT_RF, H.to_byte_array()); var ht := ImageTexture.create_from_image(im); var rng := RandomNumberGenerator.new(); rng.seed = 4
+	for g in [["t_ashf", Vector3(1, 0, 0), 60.0, 11000, Vector3(1.25, .62, .66), 1.35], ["t_glowf", Vector3(0, 1, 0), 60.0, 7000, Vector3.ONE, 1.0], ["t_lilyf", Vector3(0, 0, 1), 60.0, 6500, Vector3(1.35, .9, .9), 1.25]]:
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/grass.gdshader"); m.set_shader_parameter("ta", load(W + "folia.png")); m.set_shader_parameter("tg", load(W + "folia_g.png")); m.set_shader_parameter("hm", ht); m.set_shader_parameter("den", load(W + "grass.png")); m.set_shader_parameter("pick", g[1]); m.set_shader_parameter("tip", g[4]); m.set_shader_parameter("lift", g[5]); m.set_shader_parameter("area", g[2])
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh_[g[0]]; mm.instance_count = g[3]; var n := int(ceilf(sqrt(g[3]))); var od := range(g[3]); seed(7); od.shuffle(); for i in g[3]: mm.set_instance_transform(od[i], Transform3D.IDENTITY); mm.set_instance_custom_data(od[i], Color(fposmod((i % n + rng.randf()) / n, 1.0), fposmod((i / n + rng.randf()) / n, 1.0), rng.randf(), rng.randf()))
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.custom_aabb = AABB(Vector3(-4000, -400, -4000), Vector3(8000, 800, 8000)); add_child(mi); grass.append([mi, m, g[2], g[3], g[1]])
+	var ms := ShaderMaterial.new(); ms.shader = load("res://shaders/mist.gdshader"); ms.set_shader_parameter("hm", ht); ms.set_shader_parameter("nz", SkyKit.noise_tex()); var qd := QuadMesh.new(); var mq := MultiMesh.new(); mq.transform_format = MultiMesh.TRANSFORM_3D; mq.use_custom_data = true; mq.mesh = qd; mq.instance_count = 90
+	var om := range(90); om.shuffle(); for i in 90: mq.set_instance_transform(om[i], Transform3D.IDENTITY); mq.set_instance_custom_data(om[i], Color(fposmod((i % 10 + rng.randf()) / 10.0, 1.0), fposmod((i / 10 + rng.randf()) / 9.0, 1.0), rng.randf(), rng.randf()))
+	mist = MultiMeshInstance3D.new(); mist.multimesh = mq; mist.material_override = ms; mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mist.custom_aabb = AABB(Vector3(-4000, -400, -4000), Vector3(8000, 800, 8000)); add_child(mist)
+var mist: MultiMeshInstance3D
+func _motes() -> void:
+	for d in [["ash", 420, Vector3(26, 10, 26), 9.0, Color(.62, .60, .64), .035, Vector3(.5, -.35, .2), .5], ["ember", 90, Vector3(24, 7, 24), 5.0, Color(3.2, .9, .2), .045, Vector3(.2, .55, .1), .9], ["fly", 120, Vector3(22, 4, 22), 7.0, Color(.5, 2.6, 2.2), .06, Vector3(0, .05, 0), .35]]:
+		var p := GPUParticles3D.new(); p.amount = d[1]; p.lifetime = d[3]; p.preprocess = d[3]; p.local_coords = false; p.visibility_aabb = AABB(Vector3(-40, -20, -40), Vector3(80, 40, 80)); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = d[2]; m.gravity = Vector3.ZERO; m.direction = d[6].normalized(); m.initial_velocity_min = d[6].length() * .5; m.initial_velocity_max = d[6].length() * 1.4; m.spread = 35.0; m.turbulence_enabled = q > 0; m.turbulence_noise_strength = d[7]; m.turbulence_noise_scale = 3.0; m.turbulence_influence_min = .04; m.turbulence_influence_max = .12; m.scale_min = .5; m.scale_max = 1.5
+		var c := Curve.new(); c.add_point(Vector2(0, 0)); c.add_point(Vector2(.2, 1)); c.add_point(Vector2(.8, 1)); c.add_point(Vector2(1, 0)); var ct := CurveTexture.new(); ct.curve = c; m.scale_curve = ct; p.process_material = m; var qm := QuadMesh.new(); qm.size = Vector2.ONE * d[5]; var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; sm.albedo_color = d[4]; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_texture = _dot(); if d[0] != "ash": sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		qm.material = sm; p.draw_pass_1 = qm; add_child(p); parts[d[0]] = p
 func _process(dt: float) -> void:
-	hour = fmod(hour + dt * day_speed, 24.0); weather_timer -= dt
-	if weather_timer < 0.0: weather_timer = randf_range(200, 420); weather = "yagmur" if weather == "acik" and randf() < .45 else "acik"
-	rain = move_toward(rain, 1.0 if weather == "yagmur" else 0.0, dt * .06)
-	if env == null: return
-	var cam := get_viewport().get_camera_3d()
-	if cam == null: return
-	var c := cam.global_position
-	if water: water.position = Vector3(snappedf(c.x, 8.0), 0.0, snappedf(c.z, 8.0)); water.visible = c.y < 2500.0 and not ote_env
-	if rain_fx: rain_fx.emitting = rain > .25 and not ote_env; rain_fx.position = c + Vector3(0, 12, 0) - cam.global_basis.z * 6.0; rain_fx.amount_ratio = clampf(rain, .05, 1.0)
-	if motes: motes.position = c + Vector3(0, 1.5, 0) - cam.global_basis.z * 7.0; motes.visible = rain < .3; _mm_.albedo_color = Color(1.0, .74, .80, .85).lerp(Color(2.6, 1.5, .5, .9), night) if not ote_env else Color(2.2, .5, .9, .9)
-	_sky_t -= dt
-	if _sky_t < 0.0: _sky_t = .5; update_sky()
-	_lamp_t -= dt
-	if _lamp_t < 0.0:
-		_lamp_t = .35; var on := night > .3 and not ote_env
-		if on and lamp_pool.size() > 0:
-			var near := []
-			for p in lamp_pos:
-				var d: float = p[0].distance_squared_to(c)
-				if d < 8000.0: near.append([d, p])
-			near.sort_custom(func(a, b): return a[0] < b[0])
-			for i in lamp_pool.size():
-				if i < near.size(): var L: Array = near[i][1]; lamp_pool[i].position = L[0]; lamp_pool[i].light_color = L[1]; lamp_pool[i].omni_range = L[2]; lamp_pool[i].light_energy = L[3] * night; lamp_pool[i].visible = true
-				else: lamp_pool[i].visible = false
-		else:
-			for l in lamp_pool: l.visible = false
+	if arena or headless or sun == null: return
+	var c := get_viewport().get_camera_3d(); if c == null: return
+	var p := c.global_position; var r := reg(p); var want: String = mood_force if mood_force != "" else set_ if set_ != "" else r[5]
+	if want != _mk: _mk = want; _mt = SkyKit.MOODS[want]
+	if snap_mood: snap_mood = false; mood_now = _mt.duplicate(); _lt = 0.0
+	_lt -= dt
+	if _lt <= 0.0:
+		_lt = .1; mood_now = SkyKit.blend(mood_now, _mt, .06); SkyKit.apply(env, sun, mood_now); _camb(); RenderingServer.global_shader_parameter_set("rim_col", Vector3(mood_now.key.r, mood_now.key.g, mood_now.key.b) * .42 + Vector3(mood_now.amb.r, mood_now.amb.g, mood_now.amb.b) * .20); _pool(p); parts.ember.emitting = want in ["yarik", "yuva", "ote", "mahzen"]; parts.fly.emitting = want in ["orman", "manastir"]; parts.ash.emitting = want != "orman"
+	var f := p - c.global_basis.z * 14.0; for k in parts: parts[k].global_position = Vector3(f.x, p.y + (1.0 if k == "ash" else -1.0), f.z)
+	var hp := Game.inst.hero.global_position if Game.inst and Game.inst.hero else p; RenderingServer.global_shader_parameter_set("player_pos", hp)
+	for g in grass: if g[0].visible: g[1].set_shader_parameter("centre", Vector2(f.x, f.z))
+	if mist and mist.visible: var mm: ShaderMaterial = mist.material_override; mm.set_shader_parameter("centre", Vector2(p.x, p.z)); var mc: Color = (mood_now.fog as Color).lerp(mood_now.hor, .45).lerp(mood_now.key, .16); mm.set_shader_parameter("tint", mc * 1.7); mm.set_shader_parameter("amount", float(mood_now.get("mist", .5)))
+func _camb() -> void: # people keep readable, natural skin in every coloured mood
+	var a: Color = mood_now.amb * float(mood_now.ae); var l := a.r * .3 + a.g * .55 + a.b * .15; var v := Vector3(a.r, a.g, a.b).lerp(Vector3(l, l * .98, l * 1.06), .55); RenderingServer.global_shader_parameter_set("char_amb", v * clampf(.40 / maxf(l, .01), 1.0, 2.2))
+func _pool(p: Vector3) -> void: # the nearest lanterns light the characters for real
+	var A: PackedFloat32Array = lights if set_ == "" else _set_data[set_ + "_l"]; var b := []; for i in range(0, A.size(), 7): var dx := A[i] - p.x; var dz := A[i + 2] - p.z; var d := dx * dx + dz * dz; if d < 420.0 and absf(A[i + 1] - p.y) < 12.0: b.append([d, i])
+	b.sort_custom(func(x, y): return x[0] < y[0]); for k in pool.size(): var l: OmniLight3D = pool[k]; l.visible = k < b.size(); if l.visible: var i: int = b[k][1]; var cl := Color(A[i + 3], A[i + 4], A[i + 5]); var e := maxf(cl.r, maxf(cl.g, cl.b)); l.position = Vector3(A[i], A[i + 1], A[i + 2]); l.light_color = cl / e; l.light_energy = clampf(e * .8, .8, 3.0); l.omni_range = clampf(A[i + 6], 5.0, 14.0)
+# ---------------------------------------------------------------- queries
+func reg(p: Vector3) -> Array:
+	var b: Array = ["MEZAR OVASI", "Külün altında bir ordu yatıyor", 0, 0, 0, "ova", "corak", {"amb_wind": .7}]; var bd := 1.0
+	for r in REG: var d: float = Vector2(p.x - r[2], p.z - r[3]).length() / r[4]; if d < bd: bd = d; b = r
+	return b
+func region_of(p: Vector3) -> Dictionary:
+	if arena: return {"n": "Arena", "s": "DENEME", "amb": {}, "mus": "battle"}
+	if set_ == "mahzen": return {"n": "ALT MAHZEN", "s": "Işığın yandığı yer", "amb": {"amb_night": .5}, "mus": "ote"}
+	if ote_env: return {"n": "ÖTE", "s": "Ölülerin nefes aldığı yer", "amb": {"amb_night": .6}, "mus": "ote"}
+	var r := reg(p); return {"n": r[0], "s": r[1], "amb": r[7], "mus": r[6]}
+func pt(k: String) -> Vector3: var a: Array = pts.get(k, [0, 0, 0]); return Vector3(a[0], a[1], a[2])
+func inside(p: Vector3) -> bool: return ote_env or arena or (p.y > .7 and absf(p.x) < 632 and absf(p.z) < 632)
+func indoor(_p: Vector3) -> bool: return false
+func floor_at(p: Vector3, y: float) -> float:
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 4.0, p.z), Vector3(p.x, y - 12.0, p.z), 1)); return r.position.y if r else (y if arena or ote_env else height(p.x, p.z))
+func surface(p: Vector3) -> String:
+	if arena or surf.is_empty() or ote_env: return "stone"
+	if absf(p.y - height(p.x, p.z)) > .5: return "stone"
+	return ["dirt", "dirt", "stone", "grass", "grass", "dirt", "dirt", "stone", "stone"][surf[clampi(roundi((p.z + 640) / 1.25), 0, 1024) * 1025 + clampi(roundi((p.x + 640) / 1.25), 0, 1024)]]
+# ---------------------------------------------------------------- things to touch
+func lamp(p: Vector3, on: bool) -> Node3D:
+	var n := Node3D.new(); n.position = p; add_child(n); if headless: return n
+	var m := _mi(SphereMesh.new(), null, n); m.mesh.radius = .30; m.mesh.height = .72; m.position.y = 3.0; var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/crystal.gdshader"); m.material_override = cm; var l := OmniLight3D.new(); l.position.y = 3.2; l.omni_range = 15.0; l.light_color = Color(1, .62, .30); n.add_child(l); n.set_meta("m", cm); n.set_meta("l", l); light_lamp(n, on); return n
+func light_lamp(n: Node3D, on: bool) -> void:
+	if not n.has_meta("m"): return
+	n.get_meta("m").set_shader_parameter("col", Color(1.0, .55, .20) if on else Color(.12, .13, .18)); n.get_meta("m").set_shader_parameter("glow", 5.0 if on else .5); n.get_meta("l").light_energy = 2.6 if on else 0.0; n.get_meta("l").visible = on
+	if on and not n.has_meta("p"): n.set_meta("p", true); Fx.ps("embers", Fx.PAL.kor, n.global_position + Vector3.UP * 3.0, 1.0)
+func chest(p: Vector3, y: float) -> Node3D:
+	var n := Node3D.new(); n.position = p; n.rotation.y = y; add_child(n); if headless: return n
+	var a := _mi(load(W + "m/chest.res"), pmat, n); a.visibility_range_end = 90.0; var l := _mi(load(W + "m/chest_lid.res"), pmat, n); l.position = Vector3(0, .63, -.38); l.visibility_range_end = 90.0; n.set_meta("lid", l)
+	return n
+func feather(p: Vector3) -> Node3D:
+	var n := Node3D.new(); n.position = p; add_child(n); if headless: return n
+	var m := _mi(_feather(), null, n); var cm := StandardMaterial3D.new(); cm.albedo_color = Color(1, .6, .25); cm.emission_enabled = true; cm.emission = Color(1, .42, .10); cm.emission_energy_multiplier = 3.2; cm.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = cm; m.visibility_range_end = 160.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return n
+static var _dt: GradientTexture2D
+func _dot() -> Texture2D:
+	if _dt == null: _dt = GradientTexture2D.new(); _dt.width = 32; _dt.height = 32; _dt.fill = GradientTexture2D.FILL_RADIAL; _dt.fill_from = Vector2(.5, .5); _dt.fill_to = Vector2(1, .5); _dt.gradient = Gradient.new(); _dt.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	return _dt
+static var _fm: ArrayMesh
+func _feather() -> ArrayMesh:
+	if _fm: return _fm
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 12:
+		var t := i / 12.0; var t1 := (i + 1) / 12.0; var w := func(x: float) -> float: return sin(minf(x * 1.05, 1.0) * PI) ** .7 * .16
+		# a curved quill with two vanes
+		for s in [-1.0, 1.0]: var a := Vector3(sin(t * 1.4) * .22, t * 1.1 - .5, 0); var b := Vector3(sin(t1 * 1.4) * .22, t1 * 1.1 - .5, 0); var c := b + Vector3(s * w.call(t1), .07, .04); var d := a + Vector3(s * w.call(t), .07, .04); for v in [a, b, c, a, c, d]: st.add_vertex(v)
+	st.generate_normals(); _fm = st.commit(); return _fm
+func _ores() -> void:
+	var tint := {"kor": Color(1, 1, 1), "demir": Color(.30, .36, .46), "akim": Color(.25, .9, 2.2), "kristal": Color(.5, 2.0, 1.7)}
+	for i in pts.ores.size(): var o: Array = pts.ores[i]; var p := Vector3(o[1], o[2], o[3]); var m := _mi(mesh_["cry%d" % (i % 4)], pmat); m.position = p; m.scale = Vector3.ONE * .42; m.rotation.y = i; m.set_instance_shader_parameter("tnt", tint[o[0]]); m.set_meta("far", 130.0); small.append(m); var r := _mi(mesh_["rock%d" % (i % 5)], pmat); r.position = p - Vector3(0, .35, 0); r.scale = Vector3(.9, .5, .9); r.set_meta("far", 120.0); small.append(r)
+# ---------------------------------------------------------------- quality 0 mobile low .. 3 ultra
+func apply_quality(q_: int) -> void:
+	q = q_; if arena or headless or sun == null: return
+	var k: float = [.55, .8, 1.0, 1.35][q]; for m in small: var fr: float = m.get_meta("far"); m.visibility_range_end = fr * k; m.visibility_range_end_margin = 6.0; m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	for g in grass: g[0].multimesh.visible_instance_count = int(g[3] * [.12, .34, .75, 1.0][q]); g[1].set_shader_parameter("area", [28.0, 46.0, 64.0, 74.0][q]); g[1].set_shader_parameter("sc", [1.15, 1.05, 1.0, 1.0][q])
+	sun.directional_shadow_max_distance = [42.0, 64.0, 95.0, 130.0][q]; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; env.ssao_enabled = q >= 2; env.ssr_enabled = q >= 3; env.ssr_max_steps = 40; env.ssr_fade_in = .12; env.ssr_fade_out = 1.6; if mist: mist.multimesh.visible_instance_count = [22, 45, 70, 90][q]
+	env.glow_enabled = true; env.volumetric_fog_enabled = q >= 3; env.volumetric_fog_density = .0035; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_albedo = Color(.55, .55, .62); env.volumetric_fog_length = 90.0; for m in small: if m is MeshInstance3D and m.material_override == fmat: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parts.ash.amount_ratio = [.35, .6, 1.0, 1.0][q]
+	get_viewport().mesh_lod_threshold = [2.6, 1.8, 1.2, .8][q]
+func _arena() -> void:
+	pts = {"start": [0, .1, 0, 0], "factory": [0, 0, 200, 0], "lamps": [], "chests": [], "feathers": [], "ores": [], "zips": [], "camps": []}
+	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = WorldBoundaryShape3D.new(); b.add_child(c); add_child(b)
+	for w in [[Vector3(18, 1, 6), Vector3(4, 2, 6)], [Vector3(24, .6, -8), Vector3(6, 1.2, 6)], [Vector3(-22, 2, 0), Vector3(2, 6, 30)]]: var s := CollisionShape3D.new(); s.shape = BoxShape3D.new(); s.shape.size = w[1]; s.position = w[0]; b.add_child(s); if not headless: var m := MeshInstance3D.new(); m.mesh = BoxMesh.new(); m.mesh.size = w[1]; m.position = w[0]; add_child(m)
+	if headless: return
+	var g := MeshInstance3D.new(); g.mesh = PlaneMesh.new(); g.mesh.size = Vector2(400, 400); var m := StandardMaterial3D.new(); m.albedo_color = Color(.12, .115, .13); m.roughness = .55; g.material_override = m; add_child(g)
+	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 150, 0); sun.light_color = Color(1, .80, .62); sun.light_energy = 1.3; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60; add_child(sun)
+	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(.07, .06, .10); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(.42, .42, .62); env.ambient_light_energy = .7; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.glow_enabled = true; env.glow_intensity = .5; env.fog_enabled = true; env.fog_light_color = Color(.10, .08, .13); env.fog_density = .012; var we := WorldEnvironment.new(); we.environment = env; add_child(we)

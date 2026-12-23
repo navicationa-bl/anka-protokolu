@@ -1,0 +1,430 @@
+== b8_yarik -270 36 -60 yarik
+cast lal lal 0 0 0 idle_lal
+cast boran boran 1.6 -.4 0 idle_boran
+cast nihan nihan -1.5 -.6 0 idle_nihan
+> cam 2.6 1.6 -3.4 -2 1.6 8 56
+N: Kor Yarığı. Anka'nın boğazının yarıldığı yer. Yüz yirmi yıldır kapanmıyor.
+nihan: Mahzene inmeyecek kadar sağlam olanlar buraya gelir. Köz ellerini kaplayana kadar kazarlar. Sonra yine mahzene inerler.
+boran: Hiçbir şey ziyan olmuyor.
+lal(angry): Sayıyor musun hâlâ?
+boran(sad): Hep.
+> end
+
+== b8_tomris -398 -84 -120
+cast tomris tomris 0 2.6 180 kneel
+cast lal lal 0 -1.2 0 idle_lal
+cast boran boran 1.7 -1.6 0 idle_boran
+> cam 3 1.3 -1.2 0 1.2 2.4 40
+N: Kadın bir ateşin başında diz çökmüş. Ateşin içinde üç kişi yatıyor. Üçü de örtülü.
+> close tomris
+tomris: Yaklaşma. Daha soğumadılar.
+lal: Yakmak bizde yasaktır. Son nefes şarkıyla verilir.
+tomris: Şarkın onları tutuşmaktan kurtarmaz, küçük kurt. Ben kurtarırım. Kırk bir köy yaktım. Biri bile Yankı olmadı.
+> act tomris rise
+> cam 1.4 1.0 .6 0 1.75 2.6 32
+tomris: Ben Tomris. Ejder soyunun son hanı. Şimdi sor.
+lal: Neyi?
+tomris(sad): Kırk ikinciyi neden yakmadığımı.
+> shake .7
+> sfx roar
+> music battle
+> cam -3 1.4 -2 -1 7 26 58
+tomris: Kardeşim Tuğrul. Biz onu böyle hatırlamıyoruz.
+> end
+
+== b9_once -438 -108 -60
+cast tomris tomris 1 0 0 cidle_tomris greatsword
+cast lal lal -.8 -.2 0 cidle_lal
+> cam 0 1.2 -3 0 2.6 14 54
+tomris: Dokuz yaşındayken ateşten korkardı. Bir ejder için utanç verici. Her gece yatağıma gelirdi.
+> close tomris
+tomris(sad): Halkım köze dönmesin diye kaleyi yaktığımda tek o çıktı ateşten. Sevindim. Sonra konuşmayı bıraktı. Sonra büyümeye başladı.
+lal: Adını söylersem duyar mı?
+tomris: Bilmiyorum. Üç yıldır ben söylüyorum, bana ateş ediyor.
+> music boss
+> end
+
+== b9_sonra -438 -108 -60
+cast tomris tomris 0 3 180 kneel
+cast lal lal 0 0 0 idle_lal
+> cam 2.8 1.2 -.6 0 1.0 3 40
+tomris: Küçülmüş. Ölünce küçülmüş. Bak, eli elime sığıyor.
+> close lal
+lal(sad): Tuğrul. Ateşten korkardı.
+> act lal pray
+> wait 1.2
+tomris(sad): Şarkıyı bitir. Yarım bırakma. O hep yarıda uyurdu, hiç sonunu duymadı.
+N: Ağıtçı şarkıyı bitirdi. Yarıkta ilk kez rüzgâr durdu.
+> close tomris
+tomris: Meclis o fotoğraflardaki her güzel sabahı benim ölülerimle aydınlatmış. Göster bana kapılarını, küçük kurt.
+tomris(angry): Kırk ikinciyi buldum.
+> join tomris
+> end
+
+== b10_once -324 14 100 yarik
+cast aras aras 0 7 180 idle_boran
+cast lal lal 0 0 0 cidle_lal
+cast tomris tomris 1.8 -.6 0 cidle_tomris greatsword
+cast nihan nihan -1.7 -.7 0 cidle_nihan
+> cam 3.2 1.4 -3 0 1.6 7 46
+aras: Sabah oldu.
+lal: Ferman çıktı demek.
+> cam 1.2 1.4 4.9 0 1.6 7 32
+aras: Naibe defteri kapatmamı istiyor. Dört yüz kişi bu yarıkta gördüklerini anlatamayacak.
+nihan(angry): Dört yüz kişiyi mi keseceksin?
+aras(sad): Kırk binin gözü önünde güneş söneceğine, evet.
+> close aras
+aras: Miğferimin altında ne var biliyor musun, Ağıtçı? Boynuma vardı. İki ay. Geçen kış kızımı lambaya kendim indirdim. "Işık olacaksın," dedim. Sevindi.
+> close lal
+lal(sad): ...
+aras: Bunun bir anlamı olmak zorunda. Anlıyor musun? Zorunda!
+> music boss
+> end
+
+== b10_sonra -324 14 100
+cast aras aras 0 2.6 180 kneel
+cast lal lal 0 0 0 idle_lal
+cast tomris tomris 1.9 -1 0 idle_tomris
+> cam 2.3 1.0 -1.1 0 1.0 2.6 36
+aras: Miğferi... çıkar. Nefes alamıyorum.
+lal(sad): Çeneni geçmiş.
+aras: Mahzenin son katı. Anahtar boynumda. Orada tabut yok. Bir yazı var. Protokol. Süveyda onu okudu ve bir daha gülmedi.
+> close aras
+aras: Söyle bana. Kızım anladı mı? On bir saniyede anladı mı?
+> close lal
+mina: Hepsi anlıyor, abla.
+? "Hayır. Uyuyordu." -> aras_yalan
+? "Evet. Ama seni çağırdı." -> aras_dogru
+? Hiçbir şey söyleme. -> aras_sus
+#aras_yalan
+aras(happy): ...Kötü yalan söylüyorsun. Sağ ol.
+#aras_dogru
+aras(sad): Beni mi... Beni çağırdı. Demek ki kızmamış.
+#aras_sus
+aras(sad): Anladım.
+#*
+aras: Son nefesimi alma. Daha kullanacağım.
+lal: Ne için?
+aras: Kapıların bir de içeriden açılması var.
+> end
+
+== b11_orman 338 -28 170 orman
+cast lal lal 0 0 0 idle_lal
+cast tomris tomris 1.7 -.5 0 idle_tomris
+cast yaren yaren -1.4 -.3 0 idle_yaren
+> cam 2.2 1.5 -3.4 -1 2.6 10 56
+N: Fısıltı Ormanı. Buraya gömülen her ölünün üstünden bir ağaç çıkmış. Rüzgâr estiğinde adlarını söylüyorlar.
+yaren(sad): Hatice. Hatice burada. Duydunuz mu? Mektubu buraya getirmeliymişim.
+tomris: Sus. Dinle. Rüzgâr yok.
+> close lal
+N: Bütün orman aynı anda tek bir ad söylüyor.
+N: {ad}.
+> end
+
+== b11_leyl 362 -112 180 orman
+cast leyl leyl 0 3 180 idle_leyl
+cast lal lal 0 0 0 idle_lal
+cast yaren yaren -1.6 -.6 0 idle_yaren
+> cam 2.8 1.6 -1.4 0 1.8 3 42
+leyl: Dört dakika geç kaldın. Altı kez hesapladım, altısında da şu an burada olman gerekiyordu.
+lal: Ormana adımı sen mi söyletiyorsun?
+> close leyl
+leyl: Hayır. Orman seni tanıyor. Ben Leyl. Güneşin öleceğini ben hesapladım. Rasathanemi yaktılar. Güneş öldü. Kimse özür dilemedi.
+leyl: Sana bir şey göstereceğim. Üzülme. Sayılar kötü niyetli değildir.
+> mood ote
+> cam 0 .8 -1.4 0 9 9 60
+leyl: Güneş yüz yirmi yıl önce ilk kez ölmedi. Yıldızların yerinde yanık izleri var. Bir ağacın halkaları gibi. Saydım.
+yaren: Kaç?
+leyl: Yedi.
+> close leyl
+leyl: Yedi kez öldü. Yedi kez yeniden yakıldı. Her seferinde aynı yolla. Bütün Közlüler tek bir yerde toplanır, tek bir gecede tutuşturulur. Buna "Anka Protokolü" diyorlar.
+lal(angry): Kim yazdı bunu?
+> close leyl
+leyl(sad): Bu sayfayı mahzenden kopyaladım. El yazısına bak.
+> close lal
+lal(surprised): ...
+mina: "l" harfinin kuyruğunu hep uzatırsın, abla.
+> join leyl
+> end
+
+== b12_sera 262 372 60 manastir
+cast sera sera 0 2.4 200 kneel
+cast lal lal 0 -.6 0 idle_lal
+cast leyl leyl 1.7 -.6 0 idle_leyl
+> cam 2.6 1.2 -1.0 0 .9 2 38
+sera(happy): Basma oraya. Ahmet Bey orada.
+lal: ...Kim?
+sera: Papatyaların altındaki. Yanında karısı, üç torunu. Şuradaki boş yer benim.
+> act sera idle_sera
+> wait .5
+> close sera
+sera: Ben Sera. Batık Bahçenin bekçisiyim. Hastalarım buraya gelir, ben onlara çiçek okurum. Sonra çiçekler onları okur.
+leyl: Suyun altındaki çana ulaşmamız gerek.
+> close sera
+sera(sad): O çan Öte'yi açar. Ölülerin nefes aldığı yeri. İçeri giren herkes bir ses duyar. En çok özlediği sesi.
+> close lal
+lal: Ben o sesi zaten duyuyorum.
+sera(sad): Biliyorum canım. Omzunda oturuyor.
+mina(surprised): ...Beni görüyor mu?
+> end
+
+== b12_ote 0 9 180 ote @ote
+cast lal lal 0 0 0 idle_lal
+cast mina mina 0 5 180 idle_lal
+> black
+> sfx bell
+N: Çan suyun altında çaldı. Göl yukarı doğru aktı.
+> unblack
+> cam 2.6 1.4 -1.6 0 1.3 5 42
+mina(happy): Boyum uzamış mı?
+lal(sad): Hiç uzamamış.
+> close mina
+mina: Üç yıl önce mahzene ben indim, abla. Defteri ben buldum. Usta Ferhun'a söyledim. "Aferin kızım," dedi. Elimden tuttu, aşağı indirdi.
+lal(angry): Usta seni...
+mina(sad): Kırk yedinci tabut. On bir saniye. Biliyor musun, gerçekten çok parlaktım.
+> close lal
+lal(sad): Neden bana söylemedin? Üç yıldır...
+> close mina
+mina: Söylesem sormayı bırakırdın. Soran insan ağlamaz.
+mina: Şimdi asıl kısmı. Sen benim ablam değilsin. Sen Anka'nın tüyüsün. Her seferinde bir kıyıda, küllerin içinde bulunuyorsun. Her seferinde birinin ablası oluyorsun. Sonra hatırlıyorsun, Protokol'ü yazıyorsun ve herkesi yakıyorsun.
+> cam .8 1.2 3.4 0 1.4 5 26
+mina(angry): Yedi kez. Yedi Mina. Hepsi burada, benimle. Bu sefer hatırlamanı istemiyorlar. Geçmene izin vermeyecekler.
+> close lal
+lal(sad): Mina. Kılıcını indir.
+mina(sad): Onu ben tutmuyorum, abla.
+> music boss
+> end
+
+== b12_sonra 0 2 180 ote @ote
+cast mina mina 0 1.6 180 kneel
+cast lal lal 0 0 0 kneel
+> cam 1.7 .9 -.4 0 .8 1 32
+mina: Ellerin soğuk. Hep soğuktu. Tüyden olduğu için miydi acaba?
+lal(sad): Seni bir daha gömmeyeceğim.
+> close mina
+mina(happy): Gömme. Yanında taşı. Çantanda peynir vardı zaten, yer açarsın.
+mina: Abla. Bu sefer farklı bir şey yaz. Söz mü?
+> close lal
+lal(sad): Söz.
+> flash
+> dissolve mina
+> wait 1.4
+> mood manastir
+N: Göl yerine döndü. Kıyıda dört kişi bekliyordu. Hiçbiri ne duyduğunu sormadı.
+> join sera
+> end
+
+== b13_ferhun -240 112 90
+cast ferhun ferhun 0 2.4 180 sit_g
+cast lal lal 0 0 0 idle_lal
+> music ote
+> cam 2.4 1.2 -1 0 .9 2.4 38
+ferhun: Çay koydum. İki bardak. Biri soğudu.
+lal(angry): Kırk yedinci tabut.
+> close ferhun
+ferhun(sad): Ah. Demek konuştunuz.
+lal: O on dört yaşındaydı!
+ferhun: On dört. Bir öncekini on bir yaşında bulmuştum seninle. Ondan öncekini dokuz. Seni yedi kez büyüttüm {ad}. Yedi kez saçını ben ördüm. Yedi kez aynı şarkıyı öğrettim. Senin yazdığın şarkıyı.
+> close lal
+lal(sad): Kaç yaşındasın sen?
+> close ferhun
+ferhun: Yaşım yok. Bir görevim var. İlkinde bana dedin ki, "Hatırlamazsam hatırlat. Yakmazsak hepsi ölecek." Ben de hatırlattım. Sen her seferinde ağladın. Her seferinde yaktın. Güneş yüz yıl daha döndü. Çocuklar doğdu.
+> close lal
+lal: Peki ya bu sefer yazmazsam?
+> close ferhun
+ferhun(happy): Yazmana gerek kalmadı. Süveyda okuma biliyor. Bu gece yakacak. Hepsini.
+ferhun: Ben seni durdurmam. Çayımı içtim. İçinde ne olduğunu sorma.
+> act ferhun sleep
+> wait 1.2
+ferhun: Şarkıyı söyler misin? Yedi kez öğrettim. Bir kez bile benim için söylemedin.
+? Şarkıyı söyle. -> ferhun_sarki
+? Sırtını dön ve git. -> ferhun_git
+#ferhun_sarki
+> act lal pray
+N: Ağıtçı şarkıyı söyledi. Sonunda adını söylemesi gerekiyordu. Gerçek adını bilmediğini fark etti.
+#ferhun_git
+N: Kapıya vardığında arkasından bir ses duydu. Yaşlı adam şarkıyı kendi kendine mırıldanıyordu. Yanlış notadan.
+#*
+> shake .8
+> sfx bell
+> cam -3 1.6 2 -2 14 -30 60
+N: Doğuda gökyüzü beyaza kesti. Büyük Kandil saatinden önce yanıyor.
+> end
+
+== b14_gece 0 186 180 yarik
+cast lal lal 0 0 0 cidle_lal
+cast boran boran 1.6 -.4 0 cidle_boran halberd
+cast mirsa mirsa 0 5.5 180 cidle_mirsa claws
+cast yaren yaren -1.5 -.5 0 cidle_yaren
+> music battle
+> cam 3 1.5 -3.2 0 2.2 8 54
+mirsa(angry): Boran! Kapıyı on yedi yıl tuttun, bugün mü geç kalıyorsun?
+> close mirsa
+mirsa: Mirsa ben. Çukur şampiyonu. Bağıran buymuş, tanıştınız. Şimdi dinleyin: Közlüler yürüyor. Hepsi. Uyurgezer gibi lambaya yürüyorlar.
+yaren(sad): Durduramıyor musunuz?
+mirsa(sad): Annemi yatağa bağladım. İpi yakıp yürüdü. Bileğim hâlâ yanıyor.
+> close lal
+lal: Fenerler. Kandil onları sokak fenerlerinin ağından çağırıyor. Üç ana feneri susturursak uyanırlar.
+> close mirsa
+mirsa(happy): Bir şeyi kırmak mı? Sevdim seni.
+> join mirsa
+> end
+
+== b14_naibe 0 -34 0 yarik
+cast suveyda suveyda 0 -9 0 idle_nihan
+cast lal lal 0 0 180 cidle_lal
+cast boran boran 2.2 1.4 180 cidle_boran halberd
+cast mirsa mirsa -2 1.2 180 cidle_mirsa claws
+> music saray
+> cam -2.8 1.5 3.4 0 2.4 -9 46
+suveyda(happy): Geldin. Çayını Ferhun'da içtin mi?
+lal(angry): Söndür onu.
+> close suveyda
+suveyda: Kırk bin iki yüz altı nefes. Her gece sayıyorum. Bu kış ekmek yirmi gün yetecek. Kor üç hafta. Sonra karanlık gelecek ve hepsi, hepsi, kızım, köz olup ayağa kalkacak.
+suveyda: On dört bin Közlü yanarsa yirmi altı bin kişi yüz yıl güneş görür. Bana daha iyi bir hesap göster. Yalvarırım göster.
+> close lal
+lal: Sen de sayının içinde misin?
+> act suveyda greet
+> cam .9 1.3 -7.4 0 1.45 -9 24
+N: Naibe eldivenini çıkardı. Kolu omzuna kadar kristaldi. Tüylerinin ucu çoktan kora dönmüştü.
+suveyda(happy): Listenin ilk satırıyım. Kendi yakmadığım hiçbir muma dokunmadım.
+> close lal
+lal(sad): ...Senden nefret etmek daha kolay olurdu.
+suveyda(sad): Biliyorum. Aynı şeyi yedi yıldır aynaya söylüyorum.
+> music boss
+> end
+
+== b14_sonra 0 -34 0 yarik
+cast suveyda suveyda 0 -3.4 0 kneel
+cast lal lal 0 0 180 idle_lal
+cast aras aras 0 -13 0 idle_boran spear
+> cam 2.4 1.1 1 0 1 -3 38
+suveyda: Lambayı... söndürdün. Bak. Yıldızlar. Yıldızları hiç görmemiştim.
+lal(sad): Güzeller.
+> close suveyda
+suveyda(angry): Güzeller. Ve soğuklar. Ne yaptığını biliyor musun?
+> shake .9
+> music
+> cam 0 1.4 5 0 40 -80 66
+N: Lambanın yüreği çatladı. İçindeki kor kuzeye, kafatasına doğru aktı. Leş kımıldadı.
+aras: Uyanıyor. Kendi başına. Kimse şarkıyı söylemezse aç uyanacak.
+> close suveyda
+suveyda(sad): Git. Tüyünü geri isteyecek. Bana... iyi bir hesap göster, kızım.
+> dissolve suveyda
+> wait 1.2
+N: Naibe Süveyda. Kırk bin iki yüz altı nefes saydı. Kendininkini hiç saymadı.
+> end
+
+== b15_ates 34 -238 0
+cast lal lal 0 -1.7 0 sit_g
+cast tomris tomris 1.6 -.5 -70 sit_g
+cast boran boran 1.7 1 -120 sit_g
+cast sera sera .3 1.9 190 sit_g
+cast nihan nihan -1.3 1.4 140 sit_g
+cast mirsa mirsa -1.9 .2 90 sit_g
+cast yaren yaren -1.5 -1.0 50 sit_g
+cast leyl leyl 3 -2.2 -50 idle_leyl
+> fire 0 0
+> music tema
+> cam 3.6 1.7 -3.6 0 .7 0 44
+N: Son ateş. Yukarıda, ölü tanrının boynu.
+> close yaren
+yaren: Bir mektubum kaldı. Kendime yazmıştım. "Sevgili Yaren, umarım bu eline geçmez."
+> close mirsa
+mirsa: Ben dört kere öldüm. Hiçbirinde ışık mışık yoktu, bilginiz olsun. Ama bir keresinde annem çorba yapıyordu.
+> close boran
+boran: Üç yüz on dokuz. Bu gece on dört bin geri döndü. Hâlâ saymayı bırakamıyorum.
+> close tomris
+tomris: Üşümüyorum. İlk kez.
+> close sera
+sera(happy): Boş yer benimdi, hatırladınız mı? Oraya domates diktim.
+> close leyl
+leyl: Hesapladım. Kazanma ihtimalimiz yüzde dört. Daha önce hiç yüzde sıfırın üstünde çıkmamıştı.
+> close nihan
+nihan: Üçüncü mührü geri veriyorum. Al. Artık kimsenin kapısı kalmadı.
+> close lal
+lal(sad): Yukarı çıkınca size bir şey sormam gerekecek. Yanlış cevap yok. Sadece... ben tek başıma yedi kez yanlış cevap vermişim.
+mina: Bu sefer sekiz kişisiniz.
+> end
+
+== b16_once 0 -428 180 yuva
+cast lal lal 0 0 0 idle_lal
+> music ote
+> cam 2.6 1.0 -3.6 -4 16 60 60
+N: Kafatası Tahtı. Anka'nın gözleri yüz yirmi yıl sonra ilk kez yanıyor.
+anka: TÜYÜM.
+> close lal
+lal: Beni bununla mı çağırıyorsun? Yedi kez adım oldu.
+anka: ÜŞÜYORUM. YAK ONLARI.
+lal(sad): Her seferinde sen yandın, biz öldük, sonra yine üşüdün.
+> cam 0 1.1 -2 -2 20 50 50
+anka: YAKMAZSAN ÖLÜRÜM.
+lal: Biliyorum.
+> close lal
+lal(angry): Kimse sana ölmene izin olduğunu söylemedi, değil mi?
+> shake 1.0
+> music boss
+> end
+
+== b16_son 0 -440 180 yuva
+cast lal lal 0 0 0 kneel
+cast mina mina 0 2.6 180 idle_lal
+> black
+N: Anka yere serildi. Göğsünün içinde küçük, titrek bir ışık kaldı. Avuç içi kadar.
+> unblack
+> cam 2.2 1.1 -1 0 1 1.6 36
+mina: Bu o. Son kıvılcım. Senin yarın.
+> close lal
+lal(sad): Yakarsam güneş doğar. On dört bin kişi köz olur. Boran... Tomris... hepsinin kanında kor var.
+mina: Söndürürsen?
+lal: Kor ölür. Köz de ölür. Yankı kalkmaz bir daha. Ama güneş de hiç doğmaz.
+> close mina
+mina(sad): Ve sen?
+> close lal
+lal: Ben bir tüyüm, Mina. Kuş ölünce tüy uçmaz.
+> cam 1.25 1.3 -1.6 .1 1.0 2 36
+mina(happy): Sekizinci kez soruyorum abla. Bu sefer ne yazacaksın?
+? "Sabah olsun." (Güneşi yak) -> son_yak
+? "Gece bizim olsun." (Kıvılcımı söndür) -> son_sondur
+#son_yak
+> flash
+> mood ova
+> music tema
+> act lal pray
+N: Ağıtçı kıvılcımı üfledi. Işık vadiden aşağı aktı.
+N: On dört bin kişi aynı anda başını kaldırdı. On bir saniye boyunca kimse korkmadı.
+N: Sonra yüz yirmi yıl sonra ilk kez kuşlar öttü.
+boran: Üç yüz... yirmi. Güzel sabahmış.
+N: Kıyıda, küllerin içinde bir kız çocuğu uyandı. Kulakları kurt kulağıydı. Yanında oturan yaşlı bir adam yoktu bu kez.
+N: Bir not vardı. "l" harflerinin kuyruğu uzundu: "Bu kızı büyütmeyin. Ona sadece doğruyu söyleyin."
+#son_sondur
+> flash
+> mood manastir
+> music tema
+> act lal pray
+N: Ağıtçı kıvılcımı iki elinin arasına aldı ve son şarkıyı kendi için söyledi.
+N: Kor söndü. Camlar karardı. Derideki kristaller cam gibi döküldü. On dört bin kişi karanlıkta birbirinin elini buldu.
+yaren: {ad}? {ad}, neredesin?
+N: Sabah olmadı. Bir daha hiç olmayacak. Ama ertesi gün biri kapısının önüne bir mum koydu. Sonra komşusu.
+N: Kandilkale'de o gece ilk kez kimse yanmadan ışık yandı.
+mina: Abla. Ellerin ısınmış.
+#*
+> black
+N: ANKA PROTOKOLÜ
+N: Yedi kez yazıldı. Sekizincisi senin.
+> end
+
+== b17_sonrasi -13 40 180
+cast lal lal 0 0 0 idle_lal
+cast boran boran 1.7 1.8 200 idle_boran
+cast mirsa mirsa -1.6 1.9 160 idle_mirsa
+> music tema
+> cam 3 1.6 -2.6 0 1.4 1 44
+mirsa(happy): Uyudun mu sen? Ölü gibi yatıyordun. Ben anlarım, uzmanıyım.
+lal(surprised): ...Buradayım.
+boran: Buradasın.
+> close lal
+lal: Kuş ölünce tüy uçmaz sanıyordum.
+> close boran
+boran: Uçmaz. Yere iner. Yürür.
+> end

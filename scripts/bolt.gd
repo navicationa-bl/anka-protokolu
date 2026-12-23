@@ -11,7 +11,7 @@ func _physics_process(dt: float) -> void:
 	if not friendly: dt *= Enemy.tempo
 	life -= dt; var a := global_position; var b := a + v * dt; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
 	if friendly:
-		for e in get_tree().get_nodes_in_group("enemy"): if e.alive() and Geometry3D.get_closest_point_to_segment(e.mid(), a, b).distance_to(e.mid()) < e.rad + .4: if not e.puppet: e.apply(dm, 6.0); e.hitf = 1.0; _pop(b); return
+		for e in Enemy.all.duplicate(): if is_instance_valid(e) and e.alive() and Geometry3D.get_closest_point_to_segment(e.mid(), a, b).distance_to(e.mid()) < e.rad + .4: if not e.puppet: e.apply(dm, 6.0); _pop(b); return
 	else:
 		for h in Game.inst.local_targets(): var c: Vector3 = h.global_position + Vector3.UP; if Geometry3D.get_closest_point_to_segment(c, a, b).distance_to(c) < .75: h.hurt(dm, a, 4.0, false, src if is_instance_valid(src) else null); _pop(b); return
 	global_position = b

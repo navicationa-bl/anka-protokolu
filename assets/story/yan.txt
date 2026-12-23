@@ -1,0 +1,114 @@
+== y_yaren_a -22 60 120
+cast yaren yaren 0 1.7 180 idle_yaren
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.3 1.7 38
+yaren: Üç mektup. Üçü de aynı el yazısı. "Kardeşim Yavuz'a." Adres yok. Sadece üç mezar tarifi var.
+lal: Kardeşin mi?
+yaren(happy): Postacının kardeşi olmaz. Götürelim mi?
+> end
+== y_yaren_b -104 366 180
+cast yaren yaren 0 1.6 180 kneel
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.1 -1 0 .9 1.7 36
+yaren(sad): Üçü de boş. Mezarların üçü de boş. Çünkü mektupları ben yazdım, kazmayı da ben yaptım.
+yaren: Yavuz hiç bulunamadı. Bir yere yazmam gerekiyordu.
+lal: Dördüncüyü yaz. Ben taşırım.
+yaren(happy): Pul parası alırım ama.
+> end
+== y_nihan_a 22 62 200
+cast nihan nihan 0 1.7 180 idle_nihan
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.4 1.7 38
+nihan(happy): Birisi benim yüzümü takıp benden iyi hırsızlık yapıyor. Gururum kırıldı.
+lal: Hangi yüzünü?
+nihan(sad): İlkini. Ormanda görülmüş. O yüzü on iki yıl önce bir aynaya bıraktım.
+> end
+== y_nihan_b 334 -160 60 orman
+cast nihan nihan 0 1.7 180 idle_nihan
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.4 1.7 34
+nihan: Aynadaki bendim. Yedi yaşında. "Beni niye burada bıraktın?" dedi.
+nihan(sad): Çünkü o ağlıyordu ve ağlayan hırsız yakalanır.
+lal: Şimdi nerede?
+nihan(happy): Cebimde. Yer açtım.
+> end
+== y_tomris_a -34 -24 90
+cast tomris tomris 0 1.8 180 idle_tomris
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.6 1.8 38
+tomris: Yarıkta kırk bir küp var. Halkımın külleri. Kor avcıları kırıp içine cevher dolduruyor.
+lal: Hepsini geri alırız.
+tomris: Hepsini değil. Birini. Annemin küpünün ağzında bir diş izi var. Tuğrul ısırmıştı.
+> end
+== y_tomris_b -452 -132 60 yarik
+cast tomris tomris 0 1.8 180 kneel
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.1 -1 0 1.1 1.8 36
+tomris(sad): Diş izi burada. Küp boş.
+tomris(happy): Çiçek açmış içinde. Kor toprağında çiçek. Annem hep inatçıydı.
+> end
+== y_sera_a 34 -20 230
+cast sera sera 0 1.7 180 idle_sera
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.4 1.7 38
+sera: Çiçeklerimden biri solmuyor. Dört yıldır. Altında kimi gömdüğümü hatırlamıyorum.
+lal: Belki de kimseyi gömmedin.
+sera(sad): İşte bundan korkuyorum canım. Göldeki üç mezara bakar mısın?
+> end
+== y_sera_b 330 352 180 manastir
+cast sera sera 0 1.7 180 kneel
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.1 -1 0 1 1.7 36
+sera: Mezar taşında benim adım yazıyor. Tarih dört yıl önce.
+lal(surprised): Sera...
+sera(happy): Şaşırma. Çok yorgundum, bir öğle uykusuna yattım. Biri papatya dikmiş üstüme. Güzel de dikmiş.
+sera: Kimseye söyleme. Hastalar üzülür.
+> end
+== y_leyl_a -46 -20 200
+cast leyl leyl 0 1.8 180 idle_leyl
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.6 1.8 38
+leyl: Bir hesabım yanlış çıktı. Yirmi yıldır ilk kez. Şu an ölü olmam gerekiyor.
+lal(happy): Şikâyet mi ediyorsun?
+leyl: Doğrulamak istiyorum. Üç gözlem noktası. Yüksek yerler. Düşmanlı, tabii.
+> end
+== y_leyl_b 60 -206 0 yuva
+cast leyl leyl 0 1.8 180 idle_leyl
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.6 1.8 34
+leyl: Hata buldum. Hesaba bir sabit koymuşum: "Kimse gelmeyecek."
+leyl(sad): Sen geldin. Bütün tablo bozuldu.
+leyl(happy): Yeniden yapmam yıllar sürer. Ne güzel.
+> end
+== y_mirsa_a 22 -4 150
+cast mirsa mirsa 0 1.7 180 idle_mirsa
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.3 1.7 38
+mirsa(happy): Bahse girer misin? Kül Çukuru'nda üç dalga. Kaybeden çorba ısmarlar.
+lal: Kazanan?
+mirsa: Kazanan yaşar. Klasik.
+> end
+== y_mirsa_b 96 322 200
+cast mirsa mirsa 0 1.7 180 idle_mirsa
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.3 1.7 36
+mirsa(sad): Doktor dört demişti ya. Dördüncüsünde beni bir kız çıkardı çukurdan. On dört yaşında. Kurt kulaklı.
+lal(surprised): Mina.
+mirsa: "Ablam bir gün çok yorgun olacak, ona çorba ısmarla," dedi. Yani bahis falan yoktu. Hadi, soğumasın.
+> end
+== y_boran_a 4 160 0
+cast boran boran 0 1.8 180 idle_boran
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.4 -1 0 1.6 1.8 38
+boran: Üç yüz on dokuz. On yedisi hâlâ dışarıda yürüyor. Yankı oldular.
+lal: Hangileri olduğunu biliyor musun?
+boran(sad): Hepsinin yüzünü biliyorum. İşim buydu.
+> end
+== y_boran_b 28 322 180
+cast boran boran 0 1.8 180 kneel
+cast lal lal 0 0 0 idle_lal
+> cam 2.2 1.1 -1 0 1.1 1.8 36
+boran: Kapı açık. Girebilirsiniz.
+N: Küllerin üstünde on yedi çift ayak izi belirdi. Hepsi şehre dönüktü.
+boran(sad): Üç yüz iki.
+> end

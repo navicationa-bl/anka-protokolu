@@ -2,14 +2,21 @@ class_name Factory extends Node3D
 ## Endfield-style automation: miners, belts, recipes, power network, turrets and ziplines on a 2 m grid.
 const DIR := [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
 var M := []; var grid := {}; var root: Node3D; var mode := false; var kind := "conveyor"; var rot := 0; var del := false; var ghost: Node3D; var gk := ""; var cur := Vector2i.ZERO; var ok := false; var pan := Vector3.ZERO; var zoom := 26.0; var last := Vector2i(99999, 0); var held := false; var ptr := Vector2.ZERO
-var _t := 0.0; var _tp := 0.0; var wires: MeshInstance3D; var it_a: MultiMeshInstance3D; var it_b: MultiMeshInstance3D; var flow := {}; var flow_t := 0.0; var stats := {"sup": 0.0, "dem": 0.0}; var dcell := Rect2i(); var gplane: MeshInstance3D
+var _t := 0.0; var _tp := 0.0; var wires: MeshInstance3D; var it_a: MultiMeshInstance3D; var it_b: MultiMeshInstance3D; var flow := {}; var flow_t := 0.0; var stats := {"sup": 0.0, "dem": 0.0}; var dcell := Rect2i(); var gplane: MeshInstance3D; var gm: StandardMaterial3D
+## One baked machine part, or null on a server.
+static var _pm := {}
+func part(k: String) -> MeshInstance3D:
+	if not Fx.ok(): return null
+	if not _pm.has(k): _pm[k] = load("res://assets/world/m/%s.res" % k)
+	var mi := MeshInstance3D.new(); mi.mesh = _pm[k]; mi.material_override = World.inst.pmat; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.visibility_range_end = 170.0 if k not in ["pylon", "depot"] else 500.0; return mi
 func w2c(p: Vector3) -> Vector2i: return Vector2i(floori(p.x / 2.0), floori(p.z / 2.0))
-func gy(x: float, z: float) -> float: return World.inst.ground(x, z)
+func gy(x: float, z: float) -> float: return World.inst.height(x, z)
 func size(k: String, r: int) -> Vector2i: var s: Vector2i = DB.MACH[k].s; return s if r % 2 == 0 else Vector2i(s.y, s.x)
 func center(m: Dictionary) -> Vector3: var s := size(m.k, int(m.r)); var x = (m.x + s.x * .5) * 2.0; var z = (m.z + s.y * .5) * 2.0; return Vector3(x, gy(x, z), z)
 func _ready() -> void:
 	root = Node3D.new(); add_child(root); wires = MeshInstance3D.new(); add_child(wires); var wm := StandardMaterial3D.new(); wm.albedo_color = Color(.02, .02, .02); wm.roughness = .5; wm.cull_mode = BaseMaterial3D.CULL_DISABLED; wires.material_override = wm
-	it_a = _items(true); it_b = _items(false); var p := Game.inst.core.position; var c := w2c(p); dcell = Rect2i(c.x - 3, c.y - 3, 6, 6); var d := Game.inst.model("depot", p); d.reparent(self); World.inst.box(p + Vector3.UP * 4, Vector3(9.6, 8, 9.6)); Game.inst.add_inter("depot", p, 8.4, "Merkez Depo", func(): Game.inst.ui.open("depot"), "▣")
+	it_a = _items(true); it_b = _items(false); gm = StandardMaterial3D.new(); var p := Game.inst.core.position; var c := w2c(p); dcell = Rect2i(c.x - 3, c.y - 3, 6, 6); var d := part("depot"); if d: add_child(d); d.position = p
+	var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = CylinderShape3D.new(); cs.shape.radius = 4.7; cs.shape.height = 9.0; cs.position = p + Vector3.UP * 4.0; sb.add_child(cs); add_child(sb); Game.inst.add_inter("depot", p, 7.6, "Merkez Depo", func(): Game.inst.ui.open("depot"), "▣")
 	for m in G.s.fac.m: _norm(m); _add(m)
 	_rewire(); var el: float = Time.get_unix_time_from_system() - float(G.s.fac.get("t", 0)); var fl: Dictionary = G.s.fac.get("flow", {})
 	if G.s.fac.get("t", 0) and el > 120 and fl.size():
@@ -27,12 +34,12 @@ func _items(ore: bool) -> MultiMeshInstance3D:
 
 # ---------------------------------------------------------------- placement
 func can(k: String, c: Vector2i, r: int) -> String:
-	var s := size(k, r); var x := (c.x + s.x * .5) * 2.0; var z := (c.y + s.y * .5) * 2.0; var base := x > 794 and x < 1006 and z > -57 and z < 153
+	var s := size(k, r); var x := (c.x + s.x * .5) * 2.0; var z := (c.y + s.y * .5) * 2.0; var base := Vector2(x + 250.0, z - 118.0).length() < 62.0
 	for i in s.x: for j in s.y:
 		var q := c + Vector2i(i, j); if grid.has(q): return "Dolu"
 		if dcell.has_point(q): return "Depo alanı"
-	if not base and k not in ["miner", "pole", "pylon", "turret", "generator"]: return "Yalnız Kor Üssü'nde kurulur"
-	if absf(x) < 360 and absf(z) < 360 and k != "pylon" or x < -700: return "Şehirde kurulamaz"
+	if not base and k not in ["miner", "pole", "pylon", "turret", "generator"]: return "Yalnız Tarikat Ocağı'nda kurulur"
+	if Vector2(x, z).length() < 190.0 and k != "pylon": return "Şehirde kurulamaz"
 	var y := gy(x, z); if y < .5: return "Su üstüne kurulamaz"
 	for i in [0, s.x]: for j in [0, s.y]: if absf(gy((c.x + i) * 2.0, (c.y + j) * 2.0) - y) > 1.3: return "Zemin çok eğimli"
 	if k == "miner" and ore_at(Vector3(x, y, z)) == "": return "Cevher damarına yaklaş"
@@ -46,7 +53,7 @@ func ore_at(p: Vector3) -> String:
 func place(k: String, c: Vector2i, r: int, free := false) -> bool:
 	var e := can(k, c, r); if e != "" and not free: Game.inst.note(e); Sfx.play("ui_bad"); return false
 	if not free: G.pay(DB.MACH[k].cost)
-	var m := {"k": k, "x": c.x, "z": c.y, "r": r}; _norm(m); _add(m); G.s.fac.m.append(m); _rewire(); G.touch_("fac"); Sfx.play("build", -4.0); Fx.burst(center(m) + Vector3.UP * .4, Color(.5, .8, 1), 12, 3.0, .1, .4); Game.inst.stat("build", 1); Game.inst.stat("build_" + k, 1); return true
+	var m := {"k": k, "x": c.x, "z": c.y, "r": r}; _norm(m); _add(m); G.s.fac.m.append(m); _rewire(); G.touch_("fac"); Sfx.play("build", -4.0); Fx.ps("sparks", Fx.PAL.kor, center(m) + Vector3.UP * .5, 1.0); Fx.ps("dust", Fx.PAL.kor, center(m), 1.0); Game.inst.stat("build", 1); Game.inst.stat("build_" + k, 1); return true
 func remove(c: Vector2i) -> void:
 	if not grid.has(c): return
 	var m: Dictionary = grid[c]; var s := size(m.k, m.r); for i in s.x: for j in s.y: grid.erase(Vector2i(m.x + i, m.z + j))
@@ -54,21 +61,23 @@ func remove(c: Vector2i) -> void:
 	for b in [m.i, m.o]: for it in b: G.add(it, int(b[it]), false)
 	if m.it != "": G.add(m.it, 1, false)
 	Sfx.play("remove"); _rewire(); G.touch_("fac")
+const PARTS := {"miner": ["spin"], "press": ["move"], "assembler": ["arm1", "arm2"], "generator": ["spin"], "turret": ["head"]}
+const OFF := {"assembler_arm1": Vector3(-1.1, 1.1, 0), "assembler_arm2": Vector3(1.1, 1.1, 0), "generator_spin": Vector3(0, 2.15, 0), "turret_head": Vector3(0, 1.52, 0)}
 func _add(m: Dictionary) -> void:
-	var n := Node3D.new(); root.add_child(n); var s: Node3D = load("res://assets/mach/%s.glb" % m.k).instantiate(); n.add_child(s); MatLib.bind(s); m.n = n; n.position = center(m); n.rotation.y = m.r * PI * .5; m.parts = {}
-	for mi in s.find_children("*", "MeshInstance3D", true, false): m.parts[String(mi.name)] = mi; mi.visibility_range_end = 240.0 if m.k != "pylon" else 600.0
+	var n := Node3D.new(); root.add_child(n); m.n = n; n.position = center(m); n.rotation.y = m.r * PI * .5; m.parts = {}; var s := part(m.k); if s: n.add_child(s); m.parts["base"] = s
+	for q in PARTS.get(m.k, []): var u := part(m.k + "_" + q); if u: n.add_child(u); u.position = OFF.get(m.k + "_" + q, Vector3.ZERO); m.parts[q] = u
 	var z := size(m.k, 0); if m.k not in ["conveyor", "splitter"]: var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var th = m.k in ["pole", "pylon"]; bx.size = Vector3(.6 if th else z.x * 2.0 - .2, 4.0 if not th else 8.0, .6 if th else z.y * 2.0 - .2); cs.shape = bx; cs.position.y = bx.size.y * .5; b.add_child(cs); n.add_child(b)
 	if DB.MACH[m.k].p != 0 and Fx.ok(): var l := Label3D.new(); l.text = "⚡"; l.font = UiKit.font(); l.font_size = 120; l.modulate = Color(1, .3, .2); l.outline_size = 16; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.pixel_size = .008; l.position.y = 5.0 if z.x > 1 else 3.0; l.no_depth_test = true; l.visible = false; l.visibility_range_end = 60; n.add_child(l); m.ic = l
 	var sz := size(m.k, m.r); for i in sz.x: for j in sz.y: grid[Vector2i(m.x + i, m.z + j)] = m
 	M.append(m); if m.k == "miner": m.ore = ore_at(center(m))
-	if m.k == "pylon": Game.inst.add_inter("py:%d,%d" % [m.x, m.z], center(m), 3.0, "Zipline'a tutun", func(): zip(m), "⤢")
+	if m.k == "pylon": Game.inst.add_inter("py:%d,%d" % [m.x, m.z], center(m), 3.0, "Kor hattına tutun", func(): zip(m), "⤢")
 func _rewire() -> void: # belts bend toward their feeders, power graph is rebuilt
 	for m in M:
 		if m.k != "conveyor": continue
 		var c := Vector2i(m.x, m.z); var back := _feeds(c - DIR[m.r], c); var l := _feeds(c + DIR[(m.r + 1) % 4], c); var r := _feeds(c + DIR[(m.r + 3) % 4], c); var want := 0 if back or l == r else 1 if l else -1
 		if m.get("bend", 0) != want:
 			m.bend = want; for q in m.n.get_children(): q.queue_free()
-			var s: Node3D = load("res://assets/mach/%s.glb" % ("conveyor" if want == 0 else "conveyor_turn")).instantiate(); m.n.add_child(s); MatLib.bind(s); if want == 1: s.scale.x = -1.0
+			var s := part("conveyor" if want == 0 else "conveyor_turn"); if s: m.n.add_child(s); if want == -1: s.scale.x = -1.0
 	var poles := M.filter(func(q): return q.k in ["pole", "pylon"]); var comp := []; for i in poles.size(): comp.append(i)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var cores := Game.inst.core.position; var any := false
 	for i in poles.size():
@@ -76,14 +85,39 @@ func _rewire() -> void: # belts bend toward their feeders, power graph is rebuil
 		else: poles[i].base = false
 		for j in i: var b := center(poles[j]); if a.distance_to(b) < (90.0 if poles[i].k == "pylon" and poles[j].k == "pylon" else 18.5): var ci: int = comp[i]; var cj: int = comp[j]; for q in comp.size(): if comp[q] == ci: comp[q] = cj
 	for i in poles.size(): for j in i: var a := center(poles[i]); var b := center(poles[j]); if a.distance_to(b) < 18.5 or poles[i].k == "pylon" and poles[j].k == "pylon" and a.distance_to(b) < 90: _wire(st, a + Vector3.UP * (9.8 if poles[i].k == "pylon" else 6.3), b + Vector3.UP * (9.8 if poles[j].k == "pylon" else 6.3)); any = true
-	for i in poles.size(): poles[i].net = comp[i]
+	var hot := {}; for i in poles.size(): if poles[i].base: hot[comp[i]] = true
+	for i in poles.size(): poles[i].net = HUB if hot.has(comp[i]) else comp[i] # everything tied to the depot shares one net
 	for m in M:
 		if DB.MACH[m.k].p == 0: continue
 		m.net = -1; var bd := 12.5; var bp: Dictionary = {}
 		for q in poles: if not is_same(q, m): var d := center(q).distance_to(center(m)); if d < bd: bd = d; bp = q
-		if bp.size() and m.k != "pylon": m.net = bp.net; _wire(st, center(bp) + Vector3.UP * (6.2 if bp.k == "pole" else 9.6), center(m) + Vector3.UP * (2.4 if m.k != "turret" else 1.2)); any = true
+		m.fed = _is_fed(m)
+		if m.k != "pylon" and center(m).distance_to(cores) < 24.0 and (bp.is_empty() or bp.net != HUB): m.net = HUB; _wire(st, cores + Vector3(0, 7.4, 0), center(m) + Vector3.UP * (2.4 if m.k != "turret" else 1.2)); any = true
+		elif bp.size() and m.k != "pylon": m.net = bp.net; _wire(st, center(bp) + Vector3.UP * (6.2 if bp.k == "pole" else 9.6), center(m) + Vector3.UP * (2.4 if m.k != "turret" else 1.2)); any = true
 		elif m.k == "pylon": m.net = poles[poles.find(m)].net
 	wires.mesh = st.commit() if any else null
+const HUB := 9999
+func _is_fed(m: Dictionary) -> bool:
+	var s := size(m.k, m.r)
+	for i in range(-1, s.x + 1):
+		for j in range(-1, s.y + 1):
+			var c := Vector2i(m.x + i, m.z + j); if not grid.has(c) or grid[c].k not in ["conveyor", "splitter"]: continue
+			var b: Dictionary = grid[c]; if b.k == "splitter" or is_same(grid.get(c + DIR[b.r]), m): return true
+	return false
+## A machine wired to the depot and without a belt is served by hand cart: slower than belts, but it works right away.
+func _cart(m: Dictionary, dt: float) -> void:
+	if m.get("fed", false) or m.get("net", -1) != HUB: return
+	m.ct = float(m.get("ct", 0.0)) + dt; if m.ct < 1.0: return
+	m.ct = 0.0
+	match m.k:
+		"generator":
+			if m.f > 0.0 or m.i.size(): return
+			for it in ["pil", "kor_kulce"]:
+				if G.count(it) > 0: G.s.items[it] = G.count(it) - 1; m.i[it] = 1; return
+		"turret": if int(m.i.get("muhimmat", 0)) < 10 and G.count("muhimmat") > 0: G.s.items.muhimmat = G.count("muhimmat") - 1; m.i.muhimmat = int(m.i.get("muhimmat", 0)) + 1
+		_:
+			var r := recipe(m); if r.is_empty(): return
+			for it in r["in"]: if int(m.i.get(it, 0)) < int(r["in"][it]) and G.count(it) > 0: G.s.items[it] = G.count(it) - 1; m.i[it] = int(m.i.get(it, 0)) + 1
 func _wire(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
 	var n := 8; var L := a.distance_to(b); var s := (b - a).cross(Vector3.UP).normalized() * .022
 	for i in n: var u := float(i) / n; var v := float(i + 1) / n; var p := a.lerp(b, u) - Vector3.UP * sin(u * PI) * L * .05; var q := a.lerp(b, v) - Vector3.UP * sin(v * PI) * L * .05; for w in [s, Vector3.UP * .022]: for x in [p - w, p + w, q + w, p - w, q + w, q - w]: st.set_normal(Vector3.UP); st.add_vertex(x)
@@ -100,8 +134,8 @@ func _physics_process(dt: float) -> void:
 	if flow_t > 60.0: G.s.fac.flow = flow.duplicate(); G.s.fac.t = Time.get_unix_time_from_system(); flow.clear(); flow_t = 0.0; G.dirty = true
 func _power(dt: float) -> void:
 	var sup := {}; var dem := {}; stats = {"sup": 0.0, "dem": 0.0}
+	sup[HUB] = 30.0
 	for m in M:
-		if m.k in ["pole", "pylon"] and m.get("base", false): sup[m.net] = maxf(sup.get(m.net, 0.0), 30.0)
 		if m.k == "generator":
 			if m.f <= 0.0: for it in ["pil", "kor_kulce"]: if m.i.get(it, 0) > 0: m.i[it] -= 1; m.f = 60.0 if it == "pil" else 14.0; break
 			m.pw = 1.0 if m.f > 0 else 0.0; m.f = maxf(0.0, m.f - dt); if m.pw > 0 and m.get("net", -1) >= 0: sup[m.net] = sup.get(m.net, 0.0) + 40.0
@@ -136,6 +170,7 @@ func _has_out(m: Dictionary) -> bool:
 	return false
 func _sim(dt: float) -> void:
 	for m in M:
+		if m.k not in ["conveyor", "splitter", "miner", "pole", "pylon", "storage"]: _cart(m, dt)
 		match m.k:
 			"conveyor":
 				if m.it == "": continue
@@ -194,8 +229,8 @@ func _process(dt: float) -> void:
 		elif m.parts.size() > 1:
 			var w: bool = m.pw > .05 and (m.k in ["miner", "generator"] or m.get("run", false))
 			match m.k:
-				"miner": if w: m.parts.spin.rotation.y += dt * 5.0; m.parts.spin.position.y = sin(Time.get_ticks_msec() * .002) * .25
-				"generator": if w: m.parts.spiny.rotation.z += dt * 7.0
+				"miner": if w: m.parts.spin.rotation.y += dt * 6.0; m.parts.spin.position.y = sin(Time.get_ticks_msec() * .002) * .22 - .1
+				"generator": if w: m.parts.spin.rotation.x += dt * 7.0
 				"press": m.parts.move.position.y = -absf(sin(m.t * 3.0)) * 1.0 if w else 0.0
 				"assembler": if w: m.parts.arm1.rotation.y = sin(m.t * 3.0) * .9; m.parts.arm2.rotation.y = -sin(m.t * 3.0 + 1.0) * .9
 				"turret": var e = m.get("tg"); if e != null and is_instance_valid(e): var d: Vector3 = e.global_position - m.n.position; m.parts.head.global_rotation.y = lerp_angle(m.parts.head.global_rotation.y, atan2(d.x, d.z), 1.0 - exp(-12.0 * dt))
@@ -205,7 +240,7 @@ func _process(dt: float) -> void:
 # ---------------------------------------------------------------- build mode
 func toggle() -> void:
 	if mode: close(); return
-	var h := Game.inst.hero; if h.st != "move" or World.inst.ote_env: return
+	var h := Game.inst.hero; if h.st != "move" or World.inst.ote_env or h.in_combat > 0.0: Game.inst.note("Şimdi inşa edilemez"); return
 	mode = true; Inp.blocked = true; Inp.capture(false); pan = h.global_position; pan.y = gy(pan.x, pan.z); last = Vector2i(99999, 0); Game.inst.ui.build(true); ptr = get_viewport().get_visible_rect().size * .5
 	if gplane == null and Fx.ok(): gplane = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(80, 80); gplane.mesh = pm; var s := ShaderMaterial.new(); s.shader = load("res://shaders/grid.gdshader"); gplane.material_override = s; gplane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(gplane)
 	if gplane: gplane.visible = true
@@ -218,7 +253,7 @@ func _build(dt: float) -> void:
 	var mv := Inp.raw_move(); pan += Vector3(mv.x, 0, mv.y) * dt * zoom * .9; pan.y = lerpf(pan.y, gy(pan.x, pan.z), .1); var cam := Game.inst.cam; cam.set_cine(pan + Vector3(0, zoom, zoom * .62), pan, 50.0, false); if gplane: gplane.position = Vector3(snappedf(pan.x, 2.0), pan.y + .07, snappedf(pan.z, 2.0))
 	var o := cam.project_ray_origin(ptr); var d := cam.project_ray_normal(ptr); if absf(d.y) < .01: return
 	var p := o + d * ((pan.y - o.y) / d.y); p.y = gy(p.x, p.z); p = o + d * ((p.y - o.y) / d.y); var s := size(kind, rot); cur = w2c(p - Vector3(s.x - 1, 0, s.y - 1)) if not del else w2c(p)
-	if gk != kind and Fx.ok(): if ghost: ghost.queue_free(); ghost = load("res://assets/mach/%s.glb" % kind).instantiate(); add_child(ghost); gk = kind; for mi in ghost.find_children("*", "MeshInstance3D", true, false): mi.material_override = _gmat(true); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if gk != kind and Fx.ok(): if ghost: ghost.queue_free(); ghost = Node3D.new(); add_child(ghost); gk = kind; ghost.add_child(part(kind)); for q in PARTS.get(kind, []): var u := part(kind + "_" + q); ghost.add_child(u); u.position = OFF.get(kind + "_" + q, Vector3.ZERO)
 	if ghost:
 		ghost.visible = not del; var x := (cur.x + s.x * .5) * 2.0; var z := (cur.y + s.y * .5) * 2.0; ghost.position = Vector3(x, gy(x, z) + .03, z); ghost.rotation.y = rot * PI * .5; var e := can(kind, cur, rot); ok = e == ""; Game.inst.ui.build_hint(e)
 		for mi in ghost.find_children("*", "MeshInstance3D", true, false): mi.material_override = _gmat(ok)
@@ -242,11 +277,11 @@ func press(on: bool) -> void:
 
 # ---------------------------------------------------------------- interaction
 func near(p: Vector3) -> Variant:
-	if absf(p.x) < 400: return null
+	if M.is_empty() or World.inst.ote_env: return null
 	var c := w2c(p); for r in 3: for i in range(-r, r + 1): for j in range(-r, r + 1): var q := c + Vector2i(i, j); if grid.has(q) and grid[q].k in ["smelter", "press", "refinery", "assembler", "generator", "turret", "miner"]: var m: Dictionary = grid[q]; return {"id": "m", "p": center(m), "t": DB.MACH[m.k].n, "cb": func(): Game.inst.ui.machine(m), "i": "✇"}
 	return null
 func zip(m: Dictionary) -> void:
 	var a := center(m); var dir := Game.inst.cam.flat_fwd(); var b: Dictionary = {}; var bs := -1.0
 	for q in M: if q.k == "pylon" and not is_same(q, m): var d := center(q) - a; if d.length() < 90.0: var s := (d * Vector3(1, 0, 1)).normalized().dot(dir); if s > bs: bs = s; b = q
-	if b.is_empty(): Game.inst.note("Menzilde başka zipline kulesi yok (90 m)"); return
+	if b.is_empty(): Game.inst.note("Menzilde başka kule yok (90 m)"); return
 	Game.inst.hero.start_zip(a + Vector3.UP * 9.6, center(b) + Vector3.UP * 9.6)

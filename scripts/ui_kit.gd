@@ -1,6 +1,6 @@
 class_name UiKit
 ## Fonts, colours and widget factories shared by HUD and menus.
-const BG := Color(.035, .042, .055, .88); const BG2 := Color(.075, .085, .105, .92); const LINE := Color(1, 1, 1, .10); const TXT := Color(.93, .945, .96); const DIM := Color(.62, .66, .71); const GOLD := Color(1.0, .74, .32); const ACC := Color(1.0, .42, .16); const RED := Color(1, .28, .22); const GREEN := Color(.42, .88, .5)
+const BG := Color(.034, .030, .042, .90); const BG2 := Color(.075, .066, .085, .94); const LINE := Color(1, .9, .78, .13); const TXT := Color(.955, .935, .905); const DIM := Color(.66, .63, .63); const GOLD := Color(1.0, .74, .38); const ACC := Color(1.0, .42, .16); const RED := Color(1, .28, .22); const GREEN := Color(.42, .88, .5)
 const RAR := [Color(.6, .64, .68), Color(.6, .64, .68), Color(.42, .78, .52), Color(.36, .62, 1.0), Color(.74, .46, 1.0), Color(1.0, .72, .28)]
 static var _f := {}
 static func font(k := "reg") -> Font:

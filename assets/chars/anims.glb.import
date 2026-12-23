@@ -1,15 +1,15 @@
 [remap]
 
-importer="animation_library"
+importer="scene"
 importer_version=1
-type="AnimationLibrary"
-uid="uid://dekq8oxihis42"
-path="res://.godot/imported/anims.glb-93cf0cbe93133c44105aa5694a04b3d4.res"
+type="PackedScene"
+uid="uid://og5c7e61e7yo"
+path="res://.godot/imported/anims.glb-93cf0cbe93133c44105aa5694a04b3d4.scn"
 
 [deps]
 
 source_file="res://assets/chars/anims.glb"
-dest_files=["res://.godot/imported/anims.glb-93cf0cbe93133c44105aa5694a04b3d4.res"]
+dest_files=["res://.godot/imported/anims.glb-93cf0cbe93133c44105aa5694a04b3d4.scn"]
 
 [params]
 
@@ -34,7 +34,7 @@ skins/use_named_skins=true
 animation/import=true
 animation/fps=30
 animation/trimming=false
-animation/remove_immutable_tracks=false
+animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
 import_script/path=""
 materials/extract=0
@@ -43,4 +43,4 @@ materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
-gltf/texture_map_mode=0
+gltf/texture_map_mode=1

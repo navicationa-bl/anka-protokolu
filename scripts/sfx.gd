@@ -37,7 +37,8 @@ func music(n: String) -> void:
 			if not p.playing: p.play()
 			tw.tween_property(p, "volume_db", 0.0, 1.2)
 		else: tw.tween_property(p, "volume_db", -60.0, 2.2); tw.tween_callback(p.stop)
-func amb(n: String, v: float) -> void: # v 0..1
+func amb(n: String, v: float) -> void:
+	# v 0..1
 	if off: return
 	if not _amb.has(n):
 		if v <= .01: return
