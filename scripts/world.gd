@@ -89,7 +89,7 @@ func _collide(f: FileAccess) -> void:
 		for j in v.size(): v[j] -= o # hull points are kept local: large coordinates cost precision
 		var s := ConvexPolygonShape3D.new(); s.points = v; s.margin = .02; var c := CollisionShape3D.new(); c.shape = s; c.position = o; walls.add_child(c)
 func _instances() -> void:
-	var b := StaticBody3D.new(); b.name = "Props"; add_child(b); var far := {"tree": 0.0, "dead": 260.0, "mush": 150.0, "cry": 170.0, "rock": 150.0, "grav": 120.0, "fern": 60.0}; var ferns := {}
+	var b := StaticBody3D.new(); b.name = "Props"; add_child(b); var far := {"tree": 0.0, "dead": 260.0, "mush": 150.0, "cry": 170.0, "rock": 150.0, "grav": 120.0, "fern": 60.0}; var ferns := {}; var bag := {} # props of one kind in one 104 m cell become a single draw
 	for t in data.inst:
 		var kind: String = t.substr(0, 4) if not t.begins_with("cry") else "cry"
 		for e in data.inst[t]:
@@ -110,8 +110,12 @@ func _instances() -> void:
 			if headless: continue
 			for sf in ["", "f"]:
 				if not mesh_.has(t + sf): continue
-				var m := _mi(mesh_[t + sf], pmat if sf == "" else fmat); m.transform = Transform3D(bs, p); var fr: float = far[kind] * (1.0 if kind != "rock" else clampf(sc * 1.4, .45, 1.8)); m.set_meta("far", fr); small.append(m); if sf == "f" and kind == "tree": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-				if kind in ["grav", "mush"] or sc < .6 and kind == "rock": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var fr: float = far[kind] * (1.0 if kind != "rock" else clampf(sc * 1.4, .45, 1.8)); var step := 0 if kind != "rock" else int(fr / 70.0); var no: bool = kind in ["grav", "mush"] or sc < .6 and kind == "rock"
+				var key := [t + sf, floori(p.x / 104.0), floori(p.z / 104.0), step, no]; if not bag.has(key): bag[key] = [[], 0.0]
+				bag[key][0].append(Transform3D(bs, p)); bag[key][1] = maxf(bag[key][1], fr)
+	for key in bag:
+		var mb := MultiMesh.new(); mb.transform_format = MultiMesh.TRANSFORM_3D; mb.mesh = mesh_[key[0]]; mb.instance_count = bag[key][0].size(); _fill(mb, bag[key][0]); var mr := MultiMeshInstance3D.new(); mr.multimesh = mb; mr.material_override = fmat if key[0].ends_with("f") else pmat; mr.set_meta("far", bag[key][1] + 40.0 if bag[key][1] > 0.0 else 0.0); mr.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; land.add_child(mr); small.append(mr)
+		if key[4]: mr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if headless: return
 	for c in ferns: var mm2 := MultiMesh.new(); mm2.transform_format = MultiMesh.TRANSFORM_3D; mm2.mesh = mesh_["fernf"]; mm2.instance_count = ferns[c].size(); _fill(mm2, ferns[c]); var mi := MultiMeshInstance3D.new(); mi.multimesh = mm2; mi.material_override = gfmat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.set_meta("far", 100.0); add_child(mi); small.append(mi)
 	if mesh_.has("motherf"): _mi(mesh_["motherf"], fmat)
@@ -223,7 +227,7 @@ func apply_quality(q_: int) -> void:
 	var k: float = [.55, .8, 1.0, 1.35][q]; for m in small: var fr: float = m.get_meta("far"); m.visibility_range_end = fr * k; m.visibility_range_end_margin = 6.0; m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	for g in grass: g[0].multimesh.visible_instance_count = int(g[3] * [.12, .34, .75, 1.0][q]); g[1].set_shader_parameter("area", [28.0, 46.0, 64.0, 74.0][q]); g[1].set_shader_parameter("sc", [1.15, 1.05, 1.0, 1.0][q])
 	sun.directional_shadow_max_distance = [42.0, 64.0, 95.0, 130.0][q]; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; env.ssao_enabled = q >= 2; env.ssr_enabled = q >= 3; env.ssr_max_steps = 40; env.ssr_fade_in = .12; env.ssr_fade_out = 1.6; if mist: mist.multimesh.visible_instance_count = [22, 45, 70, 90][q]
-	env.glow_enabled = true; env.volumetric_fog_enabled = q >= 3; env.volumetric_fog_density = .0035; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_albedo = Color(.55, .55, .62); env.volumetric_fog_length = 90.0; for m in small: if m is MeshInstance3D and m.material_override == fmat: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	env.glow_enabled = true; env.volumetric_fog_enabled = q >= 3; env.volumetric_fog_density = .0035; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_albedo = Color(.55, .55, .62); env.volumetric_fog_length = 90.0; for m in small: if m.material_override == fmat: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parts.ash.amount_ratio = [.35, .6, 1.0, 1.0][q]
 	get_viewport().mesh_lod_threshold = [2.6, 1.8, 1.2, .8][q]
 func _arena() -> void:
