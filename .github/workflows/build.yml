@@ -56,7 +56,9 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           U=anka; P=ankaprotokolu
-          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > ~/anka.keystore
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > ~/anka.keystore && keytool -list -keystore ~/anka.keystore -storepass $P -alias $U > /dev/null || { echo "::error::ANDROID_KEYSTORE_B64 okunamadı: dosyadaki metnin tamamı yapıştırılmalı"; exit 1; }
+            echo "APK kalıcı anahtarla imzalanacak"
           else echo "::warning::ANDROID_KEYSTORE_B64 yok: bu APK geçici bir anahtarla imzalanıyor, telefonlar eskisinin üzerine kuramaz"; keytool -genkeypair -keystore ~/anka.keystore -storepass $P -keypass $P -alias $U -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Anka Protokolu"; fi
           { echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/anka.keystore"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$U"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$P"; } >> $GITHUB_ENV
           IMZA=$(keytool -list -v -keystore ~/anka.keystore -storepass $P -alias $U | sed -n 's/^.*SHA256: *//p' | head -1 | tr -d ':' | tr 'A-F' 'a-f'); [ ${#IMZA} = 64 ]; echo "IMZA=$IMZA" >> $GITHUB_ENV

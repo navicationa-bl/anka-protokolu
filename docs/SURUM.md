@@ -1,6 +1,9 @@
-**Oyun artık kendini güncelliyor.** Bu sürümü bir kez elle kurman yeterli.
+**Oyun artık kendini güncelliyor.** 2.1.1'i bir kez elle kurman yeterli. Bilgisayarda 2.1.0 kuruluysa buna kendisi geçer.
 
-**Yenilikler**
+**2.1.1'de yeni**
+- **Android:** Uygulama artık kalıcı bir anahtarla imzalanıyor. Telefondaki eski sürümü son bir kez kaldırman gerekir, sonraki güncellemeler üzerine kurulur.
+
+**2.1 ile gelenler**
 - **Windows ve Linux:** Oyun açılışta yeni sürümü bulur, yalnızca değişen dosyaları indirir ve kendini kurar. Oynarken indirirse bir sonraki açılışta kurar. **Ayarlar → Kendiliğinden güncelle** ile kapatabilirsin.
 - **Android:** Yeni sürüm çıkınca haber verir. **Güncelle** dediğinde indirir, sonra telefon kurulum için onay ister.
 - **Güvenli kurulum:** İndirilen dosyalar kurulmadan önce doğrulanır. Bağlantı koparsa kaldığı yerden devam eder, bir şey ters giderse eski sürüm çalışmayı sürdürür.
@@ -9,7 +12,7 @@
 **Kurmadan önce**
 - 2.0 kayıtların devam eder.
 - 2.0 ve 2.1 oyuncuları birlikte oynayabilir. 1.x oyuncularının güncellemesi gerekir, 1.x kayıtları 2.x'te devam etmez.
-- Android "uygulama yüklenmedi" derse önce eski sürümü kaldır. Bu, telefondaki kaydı siler.
+- Android'de 2.1.1'den eski bir sürüm kuruluysa önce onu kaldır. Bu, telefondaki kaydı siler.
 
 | Dosya | Sistem | Kurulum |
 |---|---|---|
