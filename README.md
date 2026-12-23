@@ -1,8 +1,10 @@
-# ANKA PROTOKOLÜ
+# ANKA PROTOKOLÜ: KÜL ÇAĞI
 
-Bilgisayar ve Android için açık dünya aksiyon RPG. Tek başına ya da 16 kişiye kadar çevrimiçi oynanır. Tarayıcıda çalışmaz: indirip açtığın gerçek bir oyundur.
+Bilgisayar ve Android için karanlık fantastik, açık dünya aksiyon RPG. Tek başına ya da 16 kişiye kadar çevrimiçi oynanır. Tarayıcıda çalışmaz: indirip açtığın gerçek bir oyundur.
 
-![Deniz ve ekibi, gece Nova Galata](docs/img/kapak.jpg)
+![Yedi kadın kahraman, kızıl zambak tarlasında](docs/img/kapak.jpg)
+
+> Güneş yüz yirmi yıl önce öldü. Düştüğü yerde kaburgalarının içine bir şehir kuruldu. Şehir ışığını kandillerden alıyor. Kandillerin neyle yandığını kimse yüksek sesle söylemiyor.
 
 ## İndir
 
@@ -16,30 +18,44 @@ Bilgisayar ve Android için açık dünya aksiyon RPG. Tek başına ya da 16 ki�
 
 Windows "bilinmeyen yayıncı" uyarısı gösterirse **Ek bilgi → Yine de çalıştır** seçeneğini kullan.
 
-**Öneri:** PC'de Vulkan destekli ve en az 4 GB bellekli bir ekran kartı, 8 GB RAM. Android'de Vulkan destekli, 6 GB RAM'li bir telefon. Oyun kaliteyi ilk açılışta cihaza göre seçer ve kare hızı düşerse çözünürlüğü kendisi ayarlar. Yine de kasarsa **Ayarlar → Grafik kalitesi** değerini düşür.
+**Öneri:** PC'de Vulkan destekli ve en az 2 GB bellekli bir ekran kartı (en yüksek ayar için 4 GB), 8 GB RAM. Android'de Vulkan destekli, 6 GB RAM'li bir telefon. Oyun kaliteyi ilk açılışta cihaza göre seçer ve kare hızı düşerse çözünürlüğü kendisi ayarlar. Yine de kasarsa **Ayarlar → Grafik kalitesi** değerini düşür.
 
 ## Oyunda ne var
 
 | | |
 |---|---|
-| ![Deniz'in yeteneği: Hatıra Kesiği](docs/img/dovus.jpg) | ![Deniz'in ultisi: Anka, Yeniden Doğuş](docs/img/ulti.jpg) |
-| ![Şehirde sürüş](docs/img/surus.jpg) | ![Anka kanatlarıyla süzülme](docs/img/ucus.jpg) |
-| ![Derin Yankı patronu](docs/img/patron.jpg) | ![Fabrika kurma](docs/img/fabrika.jpg) |
-| ![Gümüş Saray](docs/img/saray.jpg) | ![Öte](docs/img/ote.jpg) |
+| ![Kandilkale meydanı](docs/img/sehir.jpg) | ![Işıyan orman](docs/img/orman.jpg) |
+| ![Kor Yarığı](docs/img/yarik.jpg) | ![Leyl'in nihaisi: tutulma](docs/img/tutulma.jpg) |
+| ![Yoldaş ekranı](docs/img/yoldaslar.jpg) | ![Hikâyeden bir sahne](docs/img/sahne.jpg) |
+| ![Ocakta üretim hattı](docs/img/fabrika.jpg) | ![Kor motoru](docs/img/motor.jpg) |
 
-Telefonda, en düşük grafik ayarında:
+Telefonda:
 
 ![Telefon arayüzü](docs/img/telefon.jpg)
 
-- **Dünya:** 700'den fazla binasıyla Nova Galata, çöldeki Çorak Hat, Gümüş Saray adası ve göğünde tutulma yanan Öte. Trafik, yayalar, gece gündüz döngüsü ve yağmur var. Otomobil, minibüs ve otobüs kullanabilir, Anka kanatlarıyla süzülebilirsin.
-- **Dövüş:** Sekiz kahramandan dördüyle ekip kurar, dövüşün ortasında aralarında geçiş yaparsın. Vuruşlar, yetenekler ve kaçış birbirini keser, havada da kombo yapılır. Son anda kaçınırsan zaman yavaşlar. Düşmanın dengesini kırarsan savunmasız kalır. Halkada komşu iki element altı farklı zincirleme tepki verir.
-- **Fabrika:** Maden, konveyör, izabe fırını, pres, rafineri ve montaj hücrelerini elektrikle besleyip üretim hattı kurarsın. Direkler arasında teleferikle gezer, üssünü taretlerle baskınlara karşı savunursun.
-- **Hikâye:** Beş bölümde 15 ana görev ve beş yan görev. Ayrıca saklı sandıklar ve anka tüyleri, sokak yarışı, kuryelik, dünya patronları ve kat kat zorlaşan Öte koşusu.
-- **Çağrı sistemi:** Kahramanlar yalnızca oyun içinde kazanılan parayla açılır. Gerçek parayla satılan hiçbir şey yoktur.
+- **Hikâye:** 16 bölüm ve bir son sözden oluşan karanlık bir ana hikâye, yedi yoldaş hikâyesi ve iki ayrı son. Ölülerin son nefesini toplayan Lâl'ı oynarsın.
+- **Dünya:** Ölü Anka'nın kaburgaları altındaki Kandilkale, çevresinde Kül Ovası, ışıyan orman, Kor Yarığı, batık manastır ve Kafatası. Kor motoruyla gezilir, kor hatlarıyla uçulur, Anka kanatlarıyla süzülünür.
+- **Fabrika:** Maden, konveyör, izabe fırını, pres, rafineri ve montaj hücrelerini elektrikle besleyip üretim hattı kurarsın. Ocağını taretlerle yankı baskınlarına karşı savunursun.
+- **Çağrı sistemi:** Yoldaşlar yalnızca oyun içinde kazanılan parayla açılır. Gerçek parayla satılan hiçbir şey yoktur.
+
+### Sekiz kahraman, sekiz ayrı dövüş
+
+Dört kişilik ekip kurar, dövüşün ortasında aralarında geçiş yaparsın.
+
+| Kahraman | Soyu | Nasıl dövüşür |
+|---|---|---|
+| **Lâl** | Kurt | Her yara bir nefes işareti bırakır. İşaretler dolunca hepsini tek kılıç darbesiyle toplar |
+| **Nihan** | Tilki | Arkasında ayna yansımaları bırakır. Yansımalar vuruşlarını tekrarlar, onlarla yer değiştirir ve kırar |
+| **Yaren** | Tavşan | Çift tabancasının şarjörünü sayar. Tam zamanında doldurursa mermileri güçlenir |
+| **Tomris** | Ejder | Vurdukça ısınır. Isı arttıkça hasarı da artar, ama fazlası onu da yakar |
+| **Sera** | Geyik | Önce tohum eker, olgunlaşınca hepsini açtırır. Ekibi iyileştirir |
+| **Leyl** | Baykuş | Süzülerek savaşır. Gökyüzüne yıldız asar, sonra onları hizalar |
+| **Mirsa** | Kedi | Vurdukça hızlanır. Ölümden bir can karşılığı döner |
+| **Boran** | Ayı | Kapıyı tutar. Kalkanıyla karşıladığı darbeyi geri öder |
 
 ## Arkadaşlarınla oyna
 
-1. Biriniz oyunda **Menü → Çevrimiçi → Oda aç** seçer ve çıkan kodu paylaşır.
+1. Biriniz oyunda **Menü → Birlikte → Oda aç** seçer ve çıkan kodu paylaşır.
 2. Diğerleri aynı sayfaya kodu yazıp **Katıl** der. Aynı Wi-Fi'daysanız oda listede kendiliğinden görünür.
 
 İnternet üzerinden oynarken oyun, oda sahibinin modeminden 24760 numaralı UDP portunu geçici olarak açmasını ister. Modem buna izin vermiyorsa portu elle yönlendir ya da aşağıdaki sunucuyu kullan. PC ve Android oyuncuları aynı odada oynayabilir. İlerleme herkesin kendi kaydında kalır.
@@ -67,15 +83,18 @@ Oyuncular `sunucu-ip:24760` adresini yazarak katılır.
 | Eylem | Klavye ve fare | Oyun kolu (Xbox) |
 |---|---|---|
 | Hareket / kamera | WASD / fare | Sol / sağ çubuk |
-| Saldırı | Sol tık | X |
+| Saldırı, basılı tut: ağır saldırı | Sol tık | X |
 | Kaçınma, koşma | Shift veya sağ tık | B |
 | Zıpla, havada tekrar: süzül | Boşluk | A |
 | Yetenek / nihai | E / Q | Y / RB |
-| Kahraman değiştir | 1-4 | Yön tuşları |
+| Yoldaş değiştir | 1-4 | Yön tuşları |
 | İyileş / hedef kilitle | H / T veya orta tık | LB / sol çubuğa bas |
-| Etkileşim, araca bin | F | Sağ çubuğa bas |
-| İnşa kipi | B | |
-| Harita / görev / çanta / ekip / çağrı | M / J / I / C / G | Harita: Back |
+| Etkileşim | F | Sağ çubuğa bas |
+| Kor motoruna bin, in | X | |
+| Motorda: turbo / drift ve sıçrama | Shift / Boşluk | B / A |
+| İnşa kipi, döndür, sök | B, R, Z | |
+| Harita / hikâye / çanta / yoldaşlar / çağrı | M / J / I / C / G | Harita: Back |
+| Arayüzü gizle | P | |
 | Sohbet | Enter | |
 | Menülerde imleç | Fare | Sol çubuk, tıklamak için A |
 
@@ -83,14 +102,16 @@ Telefonda ekrandaki çubuk ve düğmeler kullanılır.
 
 ## Geliştirme
 
-Oyun [Godot 4.8](https://godotengine.org) ile yazıldı. Depoyu klonla, `project.godot` dosyasını Godot 4.8 ile aç. İlk açılışta varlıkların içe aktarılması birkaç dakika sürer ve yaklaşık 4 GB yer kaplar.
+Oyun [Godot 4.8](https://godotengine.org) ile yazıldı. Depoyu klonla, `project.godot` dosyasını Godot 4.8 ile aç. İlk açılışta varlıkların içe aktarılması yaklaşık 20 dakika sürer.
 
 `v` ile başlayan bir etiket gönderildiğinde GitHub Actions bütün sürümleri derleyip yayın sayfasına ekler (`.github/workflows/build.yml`). Android güncellemelerinin eski sürümün üzerine kurulabilmesi için depoya `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_USER` ve `ANDROID_KEYSTORE_PASS` gizli değerlerini ekle. Bunlar yoksa her derleme yeni bir anahtarla imzalanır ve güncelleme için eski sürümü kaldırmak gerekir.
 
-Hikâyeyi baştan sona oynayan test botu:
+Testler (`dev/` klasöründe):
 
 ```bash
-godot --headless --path . res://scenes/main.tscn -- bot fresh play ts=6
+godot --headless --path . --fixed-fps 60 -- play fresh dev=story until=b14 side   # hikâyeyi baştan oynayan bot
+godot --headless --path . --fixed-fps 60 -- play fresh dev=keys                   # her tuşu gerçek girdiyle dener
+godot --headless --path . --fixed-fps 60 -- play fresh dev=sys touch              # fabrika, taret ve dokunmatik inşa
 ```
 
 ## Lisans

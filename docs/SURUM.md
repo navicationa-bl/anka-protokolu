@@ -1,13 +1,22 @@
-**Anka Protokolü 1.1**: açık dünya aksiyon RPG. Tarayıcı gerekmez, indirip çalıştırırsın.
+**Kül Çağı**, Anka Protokolü'nün baştan yapılmış hâli: yeni dünya, yeni karakterler, yeni hikâye, yeni dövüş. Tarayıcı gerekmez, indirip çalıştırırsın.
 
-**Bu sürümde yenilenenler**
-- **Dövüş:** Tuşa basınca vuruş ortalama 0,28 yerine 0,12 saniyede geliyor. Aynı sürede yaklaşık 1,7 kat fazla vuruş yapılıyor. Vuruşlar, yetenekler ve kaçış birbirini kesebiliyor. Havada kombo, hayalet izli atılma ve son anda kaçınca ağır çekim eklendi.
-- **Efektler:** Kılıç izleri, element patlamaları, yer mühürleri, şimşek, buz ve alev baştan yapıldı. Her kahramanın yeteneği ve ultisi kendine özgü.
-- **Grafik:** Yeni ışık ve renk, ıslak yansıtan yollar, neonlu geceler, dolgun ağaçlar, uçuşan yapraklar. Kahramanların teni, saçı ve portreleri yenilendi.
-- **Düşmanlar:** Yankılar artık çatlaklarından ışık saçıyor, vurulunca sendeliyor ve savruluyor.
-- **Akıcılık:** Oyun ilk açılışta grafik kalitesini cihaza göre seçiyor. Kare hızı düşerse çözünürlüğü kendisi ayarlıyor (Ayarlar → Akıcılık koruması).
+> Güneş yüz yirmi yıl önce öldü. Düştüğü yerde kaburgalarının içine bir şehir kuruldu. Şehir ışığını kandillerden alıyor. Kandillerin neyle yandığını kimse yüksek sesle söylemiyor.
 
-Çevrimiçi oynamak için herkesin ve sunucunun 1.1 kullanması gerekir. Kayıtlar bilgisayarda 1.0'dan devam eder. Android "uygulama yüklenmedi" derse önce 1.0 sürümünü kaldır (telefondaki kayıt silinir).
+**Yenilenenler**
+- **Hikâye:** 16 bölüm ve bir son sözden oluşan karanlık bir ana hikâye, yedi yoldaş hikâyesi ve iki ayrı son. Yakın çekimli, yüz ifadeli ara sahnelerle anlatılıyor.
+- **Karakterler:** Yedisi kadın sekiz oynanabilir karakter. Kurt, tilki, tavşan, ejder, geyik, baykuş, kedi ve ayı soyundan geliyorlar.
+- **Dövüş:** Her karakterin mekaniği yalnızca ona ait. Biri nefes toplar, biri ayna bırakır, biri şarjör sayar, biri yıldız dizer.
+- **Dünya:** Ölü Anka'nın iskeleti altında gotik bir şehir, kendi ışığıyla parlayan orman, lav yarığı, batık manastır ve daha fazlası.
+- **Sürüş:** Otomobilin yerini süzülen kor motoru aldı. Drift yaptıkça turbo doluyor, sürücü motora gerçekten biniyor.
+- **Akıcılık:** Sahnelerde çizim çağrısı 1500-2200'den 180-730'a indi. Orta-yüksek ayarda ekran kartı belleği yaklaşık 1,6 GB'tan 0,8 GB'a düştü. Düşman çıkarken yaşanan takılma giderildi.
+- **Telefon:** Motor ve inşa düğmeleri eklendi. İnşa kipinde dokunarak kurulur, iki parmakla kaydırılır ve yakınlaştırılır.
+
+**Güncellemeden önce**
+- Bu yeni bir oyun sayılır: 1.x kayıtları devam etmez, silinmez de.
+- 1.x ile 2.0 oyuncuları birlikte oynayamaz. Sunucu da 2.0 olmalı.
+- Android "uygulama yüklenmedi" derse önce eski sürümü kaldır.
+
+**Henüz denenmeyenler:** Oyun gerçek bir Windows bilgisayarda, telefonda ve ekran kartında çalıştırılmadı. Kasarsa **Ayarlar → Grafik kalitesi** değerini düşür. Çevrimiçi oyun yalnızca aynı makinede denendi.
 
 | Dosya | Sistem | Kurulum |
 |---|---|---|
