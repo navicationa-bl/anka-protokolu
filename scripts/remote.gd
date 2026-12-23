@@ -18,7 +18,7 @@ func apply(s: Array) -> void:
 	vis.show_weapon(bool(s[5])); var on := bool(s[6])
 	if on and bike == null: bike = Bike.visual(); add_child(bike)
 	if bike: bike.visible = on
-	vis.position = Bike.SEAT if on else Vector3.ZERO
+	vis.position = Bike.SEAT if on else Vector3.ZERO; vis.ride = on; vis.crouch = .5 if on else 0.0
 	if bool(s[8]) and wings == null: wings = AnkaWings.new(); add_child(wings); wings.position = Vector3(0, 1.28, -.12)
 	if wings: wings.show_w(bool(s[8]))
 func act(clip: String, tc: float, el: String, big: bool) -> void:

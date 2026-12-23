@@ -10,17 +10,19 @@ func _ready() -> void:
 	collision_layer = 2; collision_mask = 1; floor_snap_length = 0.0; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; wall_min_slide_angle = 0.0; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = .42; s.height = 1.9; c.shape = s; c.rotation.x = PI / 2; c.position.y = .62; add_child(c); body = Node3D.new(); add_child(body); body.add_child(visual())
 	hum = Sfx.loop3("hum", self, -16.0)
 func mount(h: Hero) -> void:
-	hero = h; heading = h.yaw; rotation.y = heading; hv = Vector3(h.velocity.x, 0, h.velocity.z); global_position = h.global_position + Vector3.UP * .3; reset_physics_interpolation(); h.st = "ride"; h.bike = self; h.show_t = 0.0; h.vis.show_weapon(false); h.vis.play("drive", .12); h.collision_layer = 0; h.collision_mask = 0; h.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; h.vis.carry = {}; if h._wing: h._wing.show_w(false)
+	hero = h; heading = h.yaw; rotation.y = heading; hv = Vector3(h.velocity.x, 0, h.velocity.z); global_position = h.global_position + Vector3.UP * .3; reset_physics_interpolation(); h.st = "ride"; h.bike = self; h.show_t = 0.0; h.vis.show_weapon(false); h.vis.play("drive", .12); h.vis.ride = true; h.collision_layer = 0; h.collision_mask = 0; h.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; h.vis.carry = {}; if h._wing: h._wing.show_w(false)
 	Sfx.at("ignite", global_position, -4.0); Fx.ring(global_position, DB.EL.kor.c, 3.0, .4); Fx.ps("ringb", Fx.PAL.kor, global_position + Vector3.UP * .5, 2.4); boost_t = .35
 func dismount(jump := true) -> void:
 	Game.inst.bike_cd = Time.get_ticks_msec() + 300 # the same key press must not call it back
-	var h := hero; hero = null; h.bike = null; h.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT; h.collision_layer = 2; h.collision_mask = 1 | 8; h.vis.position = Vector3.ZERO; h.vis.rotation = Vector3.ZERO; h.yaw = heading; h.global_position = global_position + Vector3.UP * .25; h.rotation = Vector3(0, heading, 0); h.reset_physics_interpolation(); h.velocity = hv.limit_length(13.0) + Vector3.UP * (5.5 if jump else 0.0); h.st = "air"; h.t = 0.0; h.jumps = 1; h.vis.play("flip" if jump and spd > 8.0 else "fall", .1, 1.3, -1.0, true); h.vis.reset_springs(); Fx.ps("kor", Fx.PAL.kor, global_position + Vector3.UP * .5, 1.2); Sfx.at("swap", global_position, -8.0); queue_free()
+	var h := hero; hero = null; h.bike = null; h.vis.ride = false; h.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT; h.collision_layer = 2; h.collision_mask = 1 | 8; h.vis.position = Vector3.ZERO; h.vis.rotation = Vector3.ZERO; h.yaw = heading; h.global_position = global_position + Vector3.UP * .25; h.rotation = Vector3(0, heading, 0); h.reset_physics_interpolation(); h.velocity = hv.limit_length(13.0) + Vector3.UP * (5.5 if jump else 0.0); h.st = "air"; h.t = 0.0; h.jumps = 1; h.vis.play("flip" if jump and spd > 8.0 else "fall", .1, 1.3, -1.0, true); h.vis.reset_springs(); Fx.ps("kor", Fx.PAL.kor, global_position + Vector3.UP * .5, 1.2); Sfx.at("swap", global_position, -8.0); queue_free()
 func hit(dmg: float, from: Vector3) -> void:
 	if hero == null: return
 	Fx.pulse("hurt", .4); var h := hero
 	if dmg > h.me.mhp * .12: dismount(true); h.hurt(dmg, from) # a heavy blow throws the rider off
 	else: h.me.hp = maxf(1.0, h.me.hp - dmg * 120.0 / (120.0 + float(h.me.st.def))); Game.inst.damaged(dmg); hv += (global_position - from).normalized() * Vector3(4, 0, 4)
+var age := 0.0
 func _physics_process(dt: float) -> void:
+	age += dt
 	if hero == null: return
 	var m := Inp.move(); var gas := -m.y; var st_in := m.x
 	if Inp.touch or absf(m.x) + absf(m.y) > .01 and Input.get_joy_axis(0, JOY_AXIS_LEFT_X) != 0.0: gas = clampf(m.length() * 1.15, 0.0, 1.0) if m.y < .6 else -1.0; st_in = clampf(m.x * 1.35, -1.0, 1.0) # one stick: up/sideways is gas, down is brake
@@ -66,13 +68,13 @@ func _physics_process(dt: float) -> void:
 		if is_instance_valid(e) and e.alive() and sp > 13.0 and e.global_position.distance_to(global_position) < 1.5 + e.rad and e.react_cd <= 0.0: e.react_cd = .8; e.take(hero.me.st.atk * (.8 + sp * .05), "fiz", 40.0, false, global_position); e.shove(fwd, 40.0, .06); hero.cam.shake(.3); Sfx.at("hit_h", e.global_position); if e.rad > 1.0: hv *= .4
 	if hero and (hero.bounds.is_valid() and not hero.bounds.call(global_position) or global_position.y < -60.0): var h := hero; dismount(false); h.teleport(h.safe + Vector3.UP * .2, h.yaw); Fx.pulse("flash", .6); Game.inst.note("Kül Denizi geri verdi"); return
 	_wt -= dt; if hero and grounded and _wt < 0.0: _wt = .5; if hero.bounds.is_null() or hero.bounds.call(global_position): hero.safe = global_position
-	if Inp.just("interact") or Inp.just("bike"): dismount()
+	if age > .25 and (Inp.just("interact") or Inp.just("bike")): dismount() # above 60 fps the key that mounted is still "just pressed" here
 func _process(dt: float) -> void:
 	if hero == null: return
 	bob += dt; var sp := hv.length(); var k := 1.0 - exp(-9.0 * dt); lean = lerpf(lean, -steer * clampf(sp / 20.0, .1, 1.0) * (.62 if not drifting else .78), k); pitch_ = lerpf(pitch_, clampf(-vy * .02, -.35, .35) if airborne > .15 else (-.09 if boost_t > 0.0 else 0.0), 1.0 - exp(-6.0 * dt))
 	var yaw_x := -drift_dir * .38 if drifting else 0.0; _lv = lerp_angle(_lv, yaw_x, 1.0 - exp(-7.0 * dt)); var lu := Basis(Vector3.UP, -heading) * up; var tilt := Quaternion(Vector3.UP, lu.normalized()) if lu.length() > .5 else Quaternion.IDENTITY
 	body.basis = Basis(tilt) * Basis(Vector3.UP, _lv) * Basis(Vector3.RIGHT, pitch_) * Basis(Vector3.BACK, lean); body.position.y = sin(bob * 2.6) * .025
-	hero.global_transform = get_global_transform_interpolated() * Transform3D(body.basis, body.position); hero.velocity = Vector3.ZERO; hero.vis.position = SEAT; hero.vis.rotation = Vector3.ZERO; hero.cam.roll = -lean * .10; hero.vis.lean = Vector2(0, .12 + clampf(sp / BOOST, 0, 1) * .16); hero.yaw = heading
+	hero.global_transform = get_global_transform_interpolated() * Transform3D(body.basis, body.position); hero.velocity = Vector3.ZERO; hero.vis.position = SEAT; hero.vis.rotation = Vector3.ZERO; hero.cam.roll = -lean * .10; hero.vis.lean = Vector2.ZERO; hero.vis.crouch = lerpf(hero.vis.crouch, clampf(sp / BOOST, 0, 1) + (.35 if boost_t > 0.0 else 0.0), 1.0 - exp(-5.0 * dt)); hero.vis.rise = lerpf(hero.vis.rise, 1.0 if airborne > .12 else 0.0, 1.0 - exp(-8.0 * dt)); hero.yaw = heading
 	if hum: hum.pitch_scale = .7 + sp / 30.0 + (.25 if boost_t > 0.0 else 0.0); hum.volume_db = -17.0 + minf(sp, 30.0) * .25
 	_fx -= dt; if _fx < 0.0 and Fx.ok():
 		_fx = .035; var b := hero.global_transform.basis; var tail := global_position + b * Vector3(0, .45, -1.1); var hot := boost_t > 0.0 or Inp.held("dodge") and fuel > .02

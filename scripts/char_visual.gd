@@ -2,7 +2,7 @@ class_name CharVisual extends Node3D
 ## Animated character: shared clip library, toon materials, spring bones, face, weapons.
 static var _lib: AnimationLibrary; static var _mats := {}; static var _info := {}; static var _noise: Texture2D; static var clips := {}
 var id := ""; var sk: Skeleton3D; var ap: AnimationPlayer; var root: Node3D; var info := {}; var meshes: Array[MeshInstance3D] = []; var head: MeshInstance3D; var spring: SpringBoneSimulator3D; var weap: Array[Node3D] = []; var cur := ""
-var morphs := {}; var expr := {}; var _ew := {}; var _blink := 2.0; var _talk := 0.0; var _tv := 0.0; var mod: CharMod; var look_at = null; var aim_at = null; var lean := Vector2.ZERO; var hold := 0.0; var carry := {}; var tempo := 1.0: set = _set_tempo; var _spd := 1.0; var height := 1.7
+var morphs := {}; var expr := {}; var _ew := {}; var _blink := 2.0; var _talk := 0.0; var _tv := 0.0; var mod: CharMod; var look_at = null; var aim_at = null; var lean := Vector2.ZERO; var hold := 0.0; var carry := {}; var ride := false; var crouch := 0.0; var rise := 0.0; var tempo := 1.0: set = _set_tempo; var _spd := 1.0; var height := 1.7
 const EXPR := {"": {}, "mutlu": {"smile": .8, "soft": .25}, "gul": {"joy": .85}, "uzgun": {"brow_sad": .9, "frown": .5}, "agla": {"sad": .8}, "kizgin": {"brow_angry": 1.0, "frown": .35}, "ofke": {"angry": .9}, "sasir": {"surprised": .7}, "aci": {"brow_sad": .8, "blink": .55, "E": .35}, "kapali": {"blink": 1.0}, "alay": {"smile": .55, "brow_angry": .35, "blink": .15}, "yorgun": {"blink": .35, "brow_sad": .4}}
 
 static func lib() -> AnimationLibrary:
@@ -14,6 +14,10 @@ static func lib() -> AnimationLibrary:
 			for t in an.get_track_count(): an.track_set_path(t, NodePath("Skeleton3D:" + String(an.track_get_path(t).get_concatenated_subnames())))
 		for k in clips: if _lib.has_animation(k): _lib.get_animation(k).loop_mode = Animation.LOOP_LINEAR if clips[k].get("loop", false) else Animation.LOOP_NONE
 	return _lib
+static var _ps := {}
+static func scene(p: String) -> PackedScene: # keeps scenes in memory: reading them again for every enemy caused visible hitches
+	if not _ps.has(p): _ps[p] = load(p)
+	return _ps[p]
 static func noise() -> Texture2D:
 	if _noise == null: _noise = load("res://assets/fx/fur.png") if ResourceLoader.exists("res://assets/fx/fur.png") else null
 	return _noise
@@ -30,12 +34,12 @@ static func weapon_mat() -> ShaderMaterial:
 	if not _mats.has("weap"): var m := ShaderMaterial.new(); m.shader = load("res://shaders/toon.gdshader"); m.set_shader_parameter("alb", load("res://assets/weap/weap.webp")); m.set_shader_parameter("mask", load("res://assets/weap/weap_m.webp")); _mats.weap = m
 	return _mats.weap
 static func weapon(n: String) -> Node3D:
-	var w: Node3D = load("res://assets/weap/w_%s.glb" % n).instantiate()
+	var w: Node3D = scene("res://assets/weap/w_%s.glb" % n).instantiate()
 	for m in w.find_children("*", "MeshInstance3D", true, false): m.material_override = weapon_mat(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return w
 
 func setup(who: String, springs := true) -> void:
-	id = who; root = load("res://assets/chars/%s.glb" % who).instantiate(); add_child(root); sk = root.find_children("*", "Skeleton3D", true, false)[0]
+	id = who; root = scene("res://assets/chars/%s.glb" % who).instantiate(); add_child(root); sk = root.find_children("*", "Skeleton3D", true, false)[0]
 	if not _info.has(who): _info[who] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/chars/%s.json" % who))
 	info = _info[who]; height = info.height
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):

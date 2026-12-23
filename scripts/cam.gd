@@ -43,7 +43,7 @@ func _process(dt: float) -> void:
 	if r: want = clampf(_f.distance_to(r.position) - .35, .6, want)
 	_d = want if want < _d else lerpf(_d, want, 1.0 - exp(-5.0 * rdt)); global_transform = Transform3D(b, o + b.z * _d)
 	for e in Enemy.all: if e.vis: e.vis.visible = e.mid().distance_to(global_position) > e.rad * 1.05 + .55 # never film through a body
-	if h and h.vis and h.st != "ride": h.vis.visible = _d > .95
+	if h and h.vis: h.vis.visible = h.st == "ride" or _d > .95
 	kick = lerpf(kick, 0.0, 1.0 - exp(-6.0 * rdt)); fov = lerpf(fov, 55.0 + kick + _fv, 1.0 - exp(-12.0 * rdt)); _apply_shake(rdt)
 func _apply_shake(dt: float) -> void:
 	_pv += (-_pn * 420.0 - _pv * 26.0) * minf(dt, .033); _pn += _pv * minf(dt, .033); global_position += _pn.limit_length(.6)

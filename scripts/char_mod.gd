@@ -19,7 +19,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	if _h.length() > .004:
 		var q2 := Quaternion(Vector3.UP, _h.x * .5) * Quaternion(Vector3.RIGHT, _h.y * .5)
 		for n in ["Neck", "Head"]: _rot(_bone(n), q2)
-	_carry(dt)
+	_carry(dt); _ride(dt)
 	if cv.hold > .01:
 		for k in ["Index", "Middle", "Ring", "Little"]:
 			for i in 3: s.set_bone_pose_rotation(_bone("R_%s%d" % [k, i + 1]), Quaternion(Vector3(0, 0, 1), 1.15)); if cv.weap.size() > 1: s.set_bone_pose_rotation(_bone("L_%s%d" % [k, i + 1]), Quaternion(Vector3(0, 0, 1), -1.15))
@@ -39,10 +39,33 @@ func _carry(dt: float) -> void:
 	var s := get_skeleton(); var c := s.get_bone_global_pose(_bone("UpperChest")).basis.get_rotation_quaternion(); var e := c.get_euler(EULER_ORDER_YXZ); var yaw := Quaternion(Vector3.UP, e.y) * Quaternion(Vector3.RIGHT, e.x * .5)
 	for n in _cw.keys():
 		var w: float = lerpf(_cw[n], cv.carry.get(n, 0.0), 1.0 - exp(-14.0 * dt)); _cw[n] = w
-		if w < .01: if not cv.carry.has(n): _cw.erase(n); continue
+		if w < .01:
+			if not cv.carry.has(n): _cw.erase(n)
+			continue
 		var ay := Quaternion.IDENTITY
 		if n.begins_with("aim") and cv.aim_at != null:
 			var tp: Vector3 = s.global_transform.affine_inverse() * (cv.aim_at as Vector3) - s.get_bone_global_pose(_bone("UpperChest")).origin; var ang := wrapf(atan2(tp.x, tp.z) - e.y, -PI, PI); ay = Quaternion(Vector3.UP, clampf(ang, -1.9, 1.9)) * Quaternion(Vector3.RIGHT, clampf(atan2(-tp.y, Vector2(tp.x, tp.z).length()), -.9, .9)); yaw = Quaternion(Vector3.UP, e.y)
 		for b in CARRY[n]:
 			var a: Array = CARRY[n][b]; var r := b.begins_with("R") as bool; var d: Vector3 = (a[0] as Vector3).normalized(); var z: Vector3 = a[1]; z = (z - d * z.dot(d)).normalized(); var x := -d if r else d; var g := yaw * ay * Basis(x, z.cross(x), z).get_rotation_quaternion()
 			var i := _bone(b); var pg := s.get_bone_global_pose(s.get_bone_parent(i)).basis.get_rotation_quaternion(); s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i).slerp(pg.inverse() * g, w))
+
+## Riding: hips on the seat, hands on the grips, feet on the pegs, in the bike's own space.
+var _rw := 0.0
+func _aim(b: String, rest: Vector3, rz: Vector3, d: Vector3, z: Vector3, w: float) -> void: # turns a bone so that its rest direction points along d and rest side rz along z
+	var s := get_skeleton(); var i := _bone(b); rest = rest.normalized(); d = d.normalized(); rz = (rz - rest * rz.dot(rest)).normalized(); z = (z - d * z.dot(d)).normalized()
+	var g := (Basis(d, z.cross(d), z) * Basis(rest, rz.cross(rest), rz).transposed()).get_rotation_quaternion(); var pg := s.get_bone_global_pose(s.get_bone_parent(i)).basis.get_rotation_quaternion(); s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i).slerp(pg.inverse() * g, w))
+func _ik(up_: String, lo: String, end: String, t: Vector3, pole: Vector3, rz: Vector3, side: float, w: float) -> void: # two-bone chain; pole is where the joint points, rz the rest side that faces it
+	var s := get_skeleton(); var a := s.get_bone_global_pose(_bone(up_)).origin; var r1 := s.get_bone_rest(_bone(lo)).origin; var r2 := s.get_bone_rest(_bone(end)).origin; var l1 := r1.length(); var l2 := r2.length(); var v := t - a; var L := clampf(v.length(), absf(l1 - l2) + .02, (l1 + l2) * .995); var d := v.normalized(); t = a + d * L
+	var x := (l1 * l1 - l2 * l2 + L * L) / (2.0 * L); var y := sqrt(maxf(l1 * l1 - x * x, 0.0)); var pl := (pole - d * pole.dot(d)).normalized(); var k := a + d * x + pl * y
+	_aim(up_, r1, rz, k - a, pl * side, w); _aim(lo, r2, rz, t - k, pl * side, w)
+func _ride(dt: float) -> void:
+	_rw = move_toward(_rw, 1.0 if cv.ride else 0.0, dt * 7.0); if _rw < .01: return
+	var s := get_skeleton(); var w := smoothstep(0.0, 1.0, _rw); var T := s.global_transform.affine_inverse() * (cv.get_parent() as Node3D).global_transform; var sc := T.basis.get_scale().x; var cr := cv.crouch; var X := Vector3.RIGHT
+	var h := _bone("Hips"); var hp := T * Vector3(0, .875 + cv.rise * .14, -.36 + cv.rise * .06); var pp := s.get_bone_global_pose(s.get_bone_parent(h)) if s.get_bone_parent(h) >= 0 else Transform3D.IDENTITY
+	s.set_bone_pose_position(h, s.get_bone_pose_position(h).lerp(pp.affine_inverse() * hp, w)); s.set_bone_pose_rotation(h, s.get_bone_pose_rotation(h).slerp(Quaternion(X, .42 + cr * .16), w))
+	for b in [["Spine", .16], ["Chest", .14], ["UpperChest", .05], ["Neck", -.18], ["Head", -.34]]: s.set_bone_pose_rotation(_bone(b[0]), s.get_bone_pose_rotation(_bone(b[0])).slerp(Quaternion(X, b[1] + (cr * .10 if b[1] > 0.0 else -cr * .14)) * Quaternion(Vector3.UP, _h.x * .5 if b[1] < 0.0 else 0.0), w))
+	for q in [["L_", 1.0], ["R_", -1.0]]:
+		var n: String = q[0]; var x: float = q[1]
+		_ik(n + "UpperLeg", n + "LowerLeg", n + "Foot", T * Vector3(.225 * x, .40, -.27), Vector3(.42 * x, .35, 1), Vector3(0, 0, 1), 1.0, w); _aim(n + "Foot", Vector3(0, -.5, 1), Vector3.UP, Vector3(.12 * x, -.72, 1), Vector3.UP, w)
+		_ik(n + "UpperArm", n + "LowerArm", n + "Hand", T * Vector3(.318 * x, .915, .235), Vector3(.75 * x, -.8, -.25), Vector3(0, 0, -1), 1.0, w); _aim(n + "Hand", Vector3(x, 0, 0), Vector3.UP, Vector3(-.22 * x, -.16, 1), Vector3(.12 * x, 1, .15), w)
+		for f in ["Index", "Middle", "Ring", "Little"]: for i in 3: s.set_bone_pose_rotation(_bone("%s%s%d" % [n, f, i + 1]), Quaternion(Vector3(0, 0, 1), -.95 * x * w))

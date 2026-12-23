@@ -13,7 +13,7 @@ static func lib(k: String) -> AnimationLibrary:
 		L.add_animation(c, a); s.free()
 	_libs[k] = L; return L
 func setup(id: String) -> Beast:
-	var S: Array = SPEC[id]; var m: Node3D = load("res://assets/beast/%s.glb" % S[0]).instantiate(); add_child(m); m.scale = Vector3.ONE * S[2]
+	var S: Array = SPEC[id]; var m: Node3D = CharVisual.scene("res://assets/beast/%s.glb" % S[0]).instantiate(); add_child(m); m.scale = Vector3.ONE * S[2]
 	if not _mats.has(id): var s := ShaderMaterial.new(); s.shader = load("res://shaders/echo.gdshader"); s.set_shader_parameter("alb", load("res://assets/tex/g_rock_d.jpg")); s.set_shader_parameter("nrm", load("res://assets/tex/g_rock_n.jpg")); s.set_shader_parameter("glow", S[3]); s.set_shader_parameter("base", S[4] * 2.2); s.set_shader_parameter("power", S[5]); s.set_shader_parameter("feather", 1.0 if id == "anka" else 0.0); _mats[id] = s
 	for mi in m.find_children("*", "MeshInstance3D", true, false): mi.material_override = _mats[id]; mi.extra_cull_margin = 6.0; meshes.append(mi)
 	sk = m.find_child("Skeleton3D", true, false); anim = AnimationPlayer.new(); m.add_child(anim); anim.root_node = NodePath(".."); anim.add_animation_library("", lib(S[1])); anim.playback_default_blend_time = .2; play("idle"); return self

@@ -1,6 +1,6 @@
 class_name Ui extends CanvasLayer
 ## HUD, scene subtitles, title and overlays. Menus live in Menus.
-const AD := {"attack": "Sol tık", "dodge": "Shift", "jump": "Boşluk", "skill": "E", "ult": "Q", "interact": "F", "lock": "Orta tık", "heal": "T", "bike": "X", "build": "B", "map": "M", "menu": "Esc", "swap": "1-4", "chat": "Enter"}
+const AD := {"attack": "Sol tık", "dodge": "Shift", "jump": "Boşluk", "skill": "E", "ult": "Q", "interact": "F", "lock": "T", "heal": "H", "bike": "X", "build": "B", "map": "M", "menu": "Esc", "swap": "1-4", "chat": "Enter"}
 var root: Control; var hud: Control; var menus: Menus; var touch: TouchPad; var bars: Widgets.Bars; var map: Widgets.MiniMap; var vital: Widgets.Vital; var d_skill: Widgets.Dial; var d_ult: Widgets.Dial; var d_dodge: Widgets.Dial
 var dlg: Control; var dlg_ch: VBoxContainer; var dl_n: Label; var dl_l: ColorRect; var dl_t: RichTextLabel; var dl_a: Label; var dl_b: HBoxContainer; var lb: Array = []; var black: ColorRect; var fl: ColorRect; var lod: Control; var lod_b: ColorRect; var lod_l: Label; var lod_t: Label
 var trk: VBoxContainer; var tr_c: Label; var tr_n: Label; var tr_d: Label; var pr: Control; var pr_l: Label; var pr_k: Label; var toasts: VBoxContainer; var reg: VBoxContainer; var reg_a: Label; var reg_b: Label; var boss_c: Control; var cmb: Label; var brk: Control; var br_t: RichTextLabel; var br_n: Label; var br_f: TextureRect; var tip_p: Control; var tip_l: RichTextLabel; var chat_v: VBoxContainer; var chat_in: LineEdit; var fps: Label
@@ -35,6 +35,7 @@ func _hud() -> void:
 	tip_p = UiKit.panel(Color(.03, .028, .04, .86), 2, 1, 16); hud.add_child(pin(tip_p, 0, .5, Rect2(36, 10, 400, 10))); tip_l = UiKit.rich("", 23, 380); tip_p.add_child(tip_l); tip_p.visible = false
 	chat_v = UiKit.vbox(2); chat_v.alignment = BoxContainer.ALIGNMENT_END; chat_v.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(chat_v, 0, 1, Rect2(36, -330, 460, 200))); chat_in = LineEdit.new(); chat_in.placeholder_text = "Mesaj yaz, Enter ile gönder"; chat_in.max_length = 120; chat_in.add_theme_font_override("font", UiKit.font()); chat_in.add_theme_font_size_override("font_size", 22); chat_in.add_theme_stylebox_override("normal", UiKit.box(UiKit.BG2, 2, 1, UiKit.LINE, 8)); hud.add_child(pin(chat_in, 0, 1, Rect2(36, -120, 460, 44))); chat_in.visible = false; chat_in.text_submitted.connect(_chat_send)
 	fps = UiKit.shadow(UiKit.label("", 17, UiKit.DIM)); hud.add_child(pin(fps, 1, 1, Rect2(-120, -30, 110, 24))); fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ride_c = Control.new(); ride_c.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(ride_c, .5, 1, Rect2(-150, -236, 300, 110))); ride_c.draw.connect(_draw_ride)
 	touch = TouchPad.new(); hud.add_child(UiKit.full(touch)); touch.visible = false
 	var tb := UiKit.hbox(8); tb.alignment = BoxContainer.ALIGNMENT_END; tb.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(pin(tb, 1, 0, Rect2(-500, 28, 464, 48))); for a in [["globe", "online"], ["star", "gacha"], ["quest", "quest"], ["bag", "bag"], ["team", "party"], ["menu", "pause"]]: tb.add_child(_icon_btn(a[0], func(): open(a[1])))
 func _icon_btn(i: String, cb: Callable, s := 46.0) -> Button:
@@ -52,6 +53,14 @@ func _over() -> void:
 func play_hud() -> void:
 	hud.visible = not scene; _touch_layout(); _tracker()
 	if ttl: ttl.queue_free(); ttl = null
+var ride_c: Control
+func _draw_ride() -> void: # speed and boost while riding
+	var h: Hero = Game.inst.hero
+	if h == null or h.bike == null: return
+	var b: Bike = h.bike; var v := "%d" % int(absf(b.spd) * 3.6); var f := UiKit.font("bold"); var w := f.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, 62).x; var hot := b.boost_t > 0.0; var c := Color(1, .55, .22) if hot else Color(1, .97, .92)
+	ride_c.draw_string_outline(f, Vector2(150 - w * .5, 62), v, HORIZONTAL_ALIGNMENT_LEFT, -1, 62, 8, Color(0, 0, 0, .55)); ride_c.draw_string(f, Vector2(150 - w * .5, 62), v, HORIZONTAL_ALIGNMENT_LEFT, -1, 62, c); ride_c.draw_string(UiKit.font("semi"), Vector2(156 + w * .5, 60), "km/s", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, .86, .66, .85))
+	ride_c.draw_rect(Rect2(40, 80, 220, 5), Color(0, 0, 0, .5)); ride_c.draw_rect(Rect2(40, 80, 220 * clampf(b.fuel, 0, 1), 5), Color(1, .48, .14))
+	if b.drifting: ride_c.draw_rect(Rect2(40, 89, 220 * clampf(b.charge, 0, 1), 4), Color(.55, .8, 1) if b.charge < .98 else Color(.8, .6, 1))
 func _touch_layout() -> void:
 	var t := Inp.touch; touch.visible = t; for d in [d_skill, d_ult, d_dodge]: d.visible = not t
 	vital.scale = Vector2.ONE * (.86 if t else 1.0); pr_k.text = "F" if not t else "☝"
@@ -63,12 +72,15 @@ func _process(dt: float) -> void:
 	else: boss_c.visible = false
 	_tc -= dt; if _tc < 0.0: _tc = .4; _tracker(); fps.text = "%d fps" % Engine.get_frames_per_second() if G.set_.get("fps_show", false) else ""
 	var ck: bool = g.cam.cine and g.hero.st == "ult"; var ha := move_toward(hud.modulate.a, 0.0 if ck else 1.0, dt * (9.0 if ck else 5.0)); if ha != hud.modulate.a: hud.modulate.a = ha
+	if g.hero.bike or ride_c.visible: ride_c.visible = g.hero.bike != null; ride_c.queue_redraw()
 	_bark_tick(dt); if _tipt > 0.0: _tipt -= dt; if _tipt <= 0.0: var tw := create_tween(); tw.tween_property(tip_p, "modulate:a", 0.0, .4); tw.tween_callback(func(): tip_p.visible = _tipt > 0.0)
 	_keys(g)
+const HK := [["menu", "pause"], ["map", "map"], ["party", "party"], ["bag", "bag"], ["quest", "quest"], ["gacha", "gacha"]]
 func _keys(g: Game) -> void:
 	if _just: _just = false; return
 	if scene or chat_in.visible or menus.visible or g.fac and g.fac.mode or Inp.blocked: return
-	for a in [["menu", "pause"], ["map", "map"], ["party", "party"], ["bag", "bag"], ["quest", "quest"]]: if InputMap.has_action(a[0]) and Inp.just(a[0]): open(a[1]); return
+	for a in HK: if InputMap.has_action(a[0]) and Inp.just(a[0]): open(a[1]); return
+	if Inp.just("photo"): root.visible = not root.visible # hides the interface for screenshots
 	if Inp.just("chat"): if Net.online: chat_in.visible = true; chat_in.grab_focus(); Inp.blocked = true; Inp.capture(false)
 	if g.fac and InputMap.has_action("build") and Inp.just("build"): g.fac.toggle(); _just = true
 func _tracker() -> void:
@@ -161,6 +173,12 @@ func choose(o: Array) -> int:
 func _input(e: InputEvent) -> void:
 	if build_c and build_c.visible: _build_input(e); return
 	if menus.visible and (e.is_action_pressed("menu") or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B): menus.close(); _just = true; get_viewport().set_input_as_handled(); return
+	if menus.visible and Game.inst.ready_ and e is InputEventKey and e.pressed and not e.echo and not get_viewport().gui_get_focus_owner() is LineEdit: # the same key closes a page, another one jumps to it
+		for h in HK:
+			if h[0] == "menu" or not e.is_action_pressed(h[0]): continue
+			if menus.cur == h[1]: menus.close()
+			else: open(h[1])
+			_just = true; get_viewport().set_input_as_handled(); return
 	if chat_in.visible and e.is_action_pressed("menu"): _chat_send(""); get_viewport().set_input_as_handled(); return
 	if not dlg.visible: return
 	if dlg_ch.get_child_count():
@@ -192,6 +210,7 @@ func warm() -> void: # draw every actor and effect once behind the loading scree
 	var g := Game.inst; load_p(.84, "Son dualar okunuyor"); if DisplayServer.get_name() == "headless": await get_tree().process_frame; return
 	var L := []; var p := g.hero.global_position; g.cam.snap(); await get_tree().process_frame; var fw := -g.cam.global_basis.z
 	for id in ["yanki_er", "yanki_dokuyan", "yanki_dev", "muhafiz", "fenerci"]: var v := CharVisual.new(); g.add_child(v); v.setup(id, false); v.global_position = p + fw * 6.0 + Vector3(L.size() * .8 - 1.6, 0, 0); L.append(v)
+	var bs := Beast.new(); g.add_child(bs); bs.setup("spider"); bs.global_position = p + fw * 8.0; L.append(bs)
 	for e in Fx.PAL: Fx.element_burst(p + fw * 5.0 + Vector3.UP, e, 1.0); Fx.ps(e, Fx.PAL[e], p + fw * 5.0 + Vector3.UP); await get_tree().process_frame
 	load_p(.93, "Son dualar okunuyor"); for n in ["sparks", "sparks_big", "star", "ringb", "embers", "dust", "mist", "motes", "shards", "step"]: if Fx.SP.has(n): Fx.ps(n, Fx.PAL.kor, p + fw * 5.0 + Vector3.UP)
 	for c in ["s_a", "s_c"]: g.hero.swoosh(c, 3.0); await get_tree().process_frame
@@ -215,11 +234,36 @@ func _build_ui() -> void:
 	build_c = Control.new(); build_c.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(UiKit.full(build_c)); build_c.visible = false; var p := UiKit.panel(UiKit.BG, 2, 1, 12); build_c.add_child(p); p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); p.offset_left = 40; p.offset_right = -40; p.offset_top = -190; p.offset_bottom = -22; var v := UiKit.vbox(8); p.add_child(v); build_l = UiKit.label("", 22); v.add_child(build_l); var sc := ScrollContainer.new(); sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.custom_minimum_size.y = 108; v.add_child(sc); var h := UiKit.hbox(8); sc.add_child(h)
 	for k in DB.MACH: var c: Array = []; for it in DB.MACH[k].cost: c.append("%s %d" % [DB.ITEMS[it].n, DB.MACH[k].cost[it]]); if it == DB.MACH[k].cost.keys()[-1]: var b := UiKit.button("%s\n%s" % [DB.MACH[k].n, ", ".join(c)], func(): Game.inst.fac.select(k); _bsel(k), 19); b.custom_minimum_size = Vector2(158, 80); h.add_child(b)
 	var t := UiKit.hbox(10); t.alignment = BoxContainer.ALIGNMENT_END; build_c.add_child(pin(t, 1, 0, Rect2(-640, 34, 600, 50))); t.add_child(UiKit.button("Döndür (R)", func(): Game.inst.fac.rot = (Game.inst.fac.rot + 1) % 4, 22)); t.add_child(UiKit.button("Sök (Z)", func(): Game.inst.fac.del = not Game.inst.fac.del, 22)); t.add_child(UiKit.button("Bitir (B)", func(): Game.inst.fac.close(), 22, "gold")); var pw := UiKit.panel(UiKit.BG, 2, 1, 14); build_c.add_child(pin(pw, 0, 0, Rect2(40, 34, 360, 10))); pw_l = UiKit.rich("", 23, 330); pw.add_child(pw_l)
-func _bsel(k: String) -> void: build_l.text = "%s   ·   %s" % [DB.MACH[k].n, DB.MACH[k].d]
-func build(on: bool) -> void: build_c.visible = on; hud.visible = not on; if on: _bsel(Game.inst.fac.kind); build_hint("")
+func _bsel(k: String) -> void: build_l.text = "%s   ·   %s%s" % [DB.MACH[k].n, DB.MACH[k].d, "     [ Dokun: kur · Sürükle: %s · İki parmak: kaydır, yakınlaştır ]" % ("döşe" if k == "conveyor" else "kaydır") if Inp.touch else ""]
+func build(on: bool) -> void: _bf.clear(); build_c.visible = on; hud.visible = not on; if on: _bsel(Game.inst.fac.kind); build_hint("")
 func build_hint(e: String) -> void: var f: Node = Game.inst.fac; pw_l.text = "[b]Güç[/b]   %d / %d\n%s%s%s" % [int(f.stats.dem), int(f.stats.sup), "[color=#ff8a6a]%s[/color]" % e if e != "" else "[color=#9fe0a2]Buraya kurulabilir[/color]", "\n[color=#ffbb66]Sökme kipi[/color]" if f.del else "", "\nGörev: " + Game.inst.story.desc(Game.inst.story.pinned()) if Game.inst.story else ""]
+var _bf := {}; var _bm := false; var _b2 := false # fingers down, moved, second finger used
+func _build_touch(e: InputEvent, f: Node) -> void: # tap places, one finger pans (or lays a belt), two fingers pan and pinch
+	var off: Callable = func(p: Vector2) -> bool: return p.y > root.size.y - 196 or p.y < 96
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			if off.call(e.position): return
+			_bf[e.index] = e.position; f.ptr = e.position
+			if _bf.size() > 1: _b2 = true; f.press(false); return
+			_bm = false; _b2 = false
+			if f.kind == "conveyor" or f.del: f.press(true)
+		elif _bf.has(e.index):
+			_bf.erase(e.index); if _b2: return
+			if f.held: f.press(false)
+			elif not _bm: f.ptr = e.position; f.press(true); f.press(false)
+	elif e is InputEventScreenDrag and _bf.has(e.index):
+		var o: Vector2 = _bf[e.index]; _bf[e.index] = e.position; var w: float = f.zoom * 1.12 / root.size.y
+		if _bf.size() >= 2:
+			var q: Vector2 = o; for i in _bf: if i != e.index: q = _bf[i]; break
+			f.zoom = clampf(f.zoom * maxf(o.distance_to(q), 20.0) / maxf(e.position.distance_to(q), 20.0), 12, 48); f.pan -= Vector3(e.relative.x, 0, e.relative.y * 1.2) * w * .5
+		elif f.held: f.ptr = e.position
+		elif not _b2:
+			if e.position.distance_to(f.ptr) > 16.0: _bm = true
+			if _bm: f.pan -= Vector3(e.relative.x, 0, e.relative.y * 1.2) * w
 func _build_input(e: InputEvent) -> void:
 	var f: Node = Game.inst.fac
+	if e is InputEventScreenTouch or e is InputEventScreenDrag: _build_touch(e, f); return
+	if e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION: return
 	if e is InputEventMouseMotion: f.ptr = e.position
 	elif e is InputEventMouseButton:
 		f.ptr = e.position; if e.pressed and (e.position.y > root.size.y - 196 or e.position.y < 96): return

@@ -1,7 +1,7 @@
 class_name Menus extends Control
 ## Full-screen menus of the Ash Age: companions, bag, map, missions, call, co-op, settings.
 const TABS := [["party", "Yoldaşlar", "team"], ["bag", "Çanta", "bag"], ["map", "Harita", "map"], ["quest", "Hikâye", "quest"], ["gacha", "Çağrı", "star"], ["online", "Birlikte", "globe"], ["settings", "Ayarlar", "gear"]]
-var ui: Ui; var body: Control; var head: Control; var tabs: HBoxContainer; var purse: HBoxContainer; var cur := ""; var sel := ""; var rcp := {}; var tab := "ozet"; var back: ColorRect; var stage: SubViewport; var mv: CharVisual; var turn := .3; var _shown := ""; var info: RichTextLabel; var pcam: Camera3D; var view_c: SubViewportContainer; var _lv := ""
+var ui: Ui; var body: Control; var head: Control; var tabs: HBoxContainer; var purse: HBoxContainer; var cur := ""; var sel := ""; var rcp := {}; var tab := "ozet"; var back: ColorRect; var stage: SubViewport; var mv: CharVisual; var turn := .3; var _shown := ""; var info: RichTextLabel; var pcam: Camera3D; var view_c: SubViewportContainer; var _lv := ""; var _fit := ""
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP; back = ColorRect.new(); add_child(UiKit.full(back)); var m := ShaderMaterial.new(); m.shader = load("res://shaders/menu_bg.gdshader"); back.material = m; back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view_c = SubViewportContainer.new(); view_c.stretch = true; add_child(UiKit.full(view_c)); view_c.visible = false; view_c.gui_input.connect(func(e): if e is InputEventMouseMotion and e.button_mask & 1: turn += e.relative.x * .008)
@@ -54,6 +54,7 @@ func _stage() -> void:
 func _process(dt: float) -> void:
 	if not visible or mv == null or not is_instance_valid(mv) or cur != "party": return
 	mv.rotation.y = lerp_angle(mv.rotation.y, turn, 1.0 - exp(-10.0 * dt))
+	var ex := maxf(mv.bone_pos("Head").y + (.52 if _shown == "leyl" else .36) - 1.78, 0.0); var pz := Vector3(.10, 1.02 + ex * .62, 5.0 + ex * 2.2); pcam.position = pz if _fit != _shown else pcam.position.lerp(pz, 1.0 - exp(-3.0 * dt)); _fit = _shown # tall or floating heroes stay in frame
 func _party() -> void:
 	if sel == "" or not DB.HEROES.has(sel): sel = Game.inst.hero.me.id
 	_stage(); var H: Dictionary = DB.HEROES[sel]; var E: Dictionary = DB.EL[H.el]; (back.material as ShaderMaterial).set_shader_parameter("col", E.c)
@@ -278,7 +279,7 @@ func _settings() -> void:
 	var v := _side(0, .82); v.add_child(_h("Ayarlar")); v.add_child(_sub("Görüntü")); _opt(v, "Grafik kalitesi", ["Düşük", "Orta", "Yüksek", "Sinematik"], [0, 1, 2, 3], "q"); _opt(v, "Çözünürlük ölçeği", ["%50", "%67", "%80", "%100"], [.5, .67, .8, 1.0], "scale"); _opt(v, "Kare hızı sınırı", ["30", "60", "120", "Sınırsız"], [30, 60, 120, 0], "fps"); _opt(v, "Akıcılık koruması", ["Kapalı", "Açık"], [false, true], "auto", "Kare hızı düşerse çözünürlüğü ayarlar"); _opt(v, "Dikey eşitleme", ["Kapalı", "Açık"], [false, true], "vsync"); _opt(v, "Kare sayacı", ["Kapalı", "Açık"], [false, true], "fps_show")
 	v.add_child(_sub("His")); _opt(v, "Ekran sarsıntısı", ["Kapalı", "Açık"], [false, true], "shake"); _opt(v, "Parlama", ["Az", "Tam"], [false, true], "flash"); _opt(v, "Dikey bakışı ters çevir", ["Kapalı", "Açık"], [false, true], "invert"); _sl(v, "Bakış hassasiyeti", "sens", .2, 3); v.add_child(_sub("Ses")); _sl(v, "Ana ses", "vol", 0, 1); _sl(v, "Müzik", "mus", 0, 1)
 	if not OS.has_feature("mobile"): v.add_child(_left(UiKit.button("Pencere / Tam ekran", func(): var f := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN; DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if f else DisplayServer.WINDOW_MODE_FULLSCREEN), 23, "norm", 360)))
-	v.add_child(_sub("Tuşlar")); v.add_child(UiKit.rich("WASD yürü   ·   Shift kaç, basılı tut koş   ·   Boşluk zıpla, havada basılı tut süzül\nSol tık saldır, basılı tut özel   ·   E yetenek   ·   Q nihai   ·   1-4 yoldaş   ·   T hedef kilitle   ·   H şifa\nF etkileşim   ·   X motor   ·   B inşa   ·   M harita   ·   C yoldaşlar   ·   I çanta   ·   J hikâye   ·   Enter sohbet", 23, 1200)); v.add_child(_left(UiKit.button("Emeği geçenler", func(): open("credits"), 23, "norm", 360)))
+	v.add_child(_sub("Tuşlar")); v.add_child(UiKit.rich("WASD yürü   ·   Shift kaç, basılı tut koş   ·   Boşluk zıpla, havada basılı tut süzül\nSol tık saldır, basılı tut özel   ·   E yetenek   ·   Q nihai   ·   1-4 yoldaş   ·   T hedef kilitle   ·   H şifa\nF etkileşim   ·   X motor   ·   B inşa   ·   M harita   ·   C yoldaşlar   ·   I çanta   ·   J hikâye   ·   G çağrı   ·   P arayüzü gizle   ·   Enter sohbet", 23, 1200)); v.add_child(_left(UiKit.button("Emeği geçenler", func(): open("credits"), 23, "norm", 360)))
 func _credits() -> void:
 	var v := _side(0, .8); v.add_child(_h("Emeği geçenler")); var j = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ui/credits.json")); v.add_child(UiKit.rich(j.t if j is Dictionary else "", 23, 1300)); v.add_child(_left(UiKit.button("Geri", func(): if Game.inst.ready_: open("settings") else: close(), 24, "norm", 300)))
 func _pause() -> void:

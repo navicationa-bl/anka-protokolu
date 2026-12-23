@@ -104,11 +104,13 @@ class KLal extends Kit:
 		h.act("skill", "powerup", .20, .5); h.after(.18, func():
 			if is_instance_valid(bell): bell.fade()
 			bell = Prop.bell(); Game.inst.add_child(bell); bell.global_position = h.global_position + h.fwd() * .9; bell_t = 10.0; Sfx.at("bell", bell.global_position); h.area(bell.global_position, 5.0, 1.1, 24.0, "skill"); Fx.element_burst(bell.global_position, "isima", 5.0); Fx.mark(bell.global_position, col(), 1, 5.0, 1.6))
-	func ult() -> void: ult_open("cry", 3.35, _agit, 1.0, "agla")
+	func ult() -> void:
+		if is_instance_valid(bell): bell.visible = false; h.later(2.6, func(): if is_instance_valid(bell): bell.visible = true) # out of the lens
+		ult_open("cry", 3.35, _agit, 1.0, "agla")
 	func _agit() -> void:
-		h.vis.visible = false; Fx.hold.slow = .9; var c := h.global_position; var L := Enemy.all.filter(func(e): return e.alive() and e.global_position.distance_to(c) < 15.0 + e.rad); h.cam.set_cine(c + h.bas() * Vector3(-3.0, 4.6, -8.2), c + h.bas() * Vector3(0, .8, 3.0), 58.0); Enemy.slow(1.9, 0.0)
+		h.vis.visible = false; Fx.hold.slow = .9; var c := h.global_position; var L := Enemy.all.filter(func(e): return e.alive() and e.global_position.distance_to(c) < 15.0 + e.rad); h.cam.set_cine(c + h.bas() * Vector3(-2.4, 1.5, -3.6), c + h.bas() * Vector3(.2, 1.25, 4.0), 56.0, false, h.bas() * Vector3(.5, .12, .35)); Enemy.slow(1.9, 0.0)
 		for i in 11: h.after(1.0 + i * .085, func():
-			var ang := randf() * TAU; var o := c + h.fwd() * 3.0 + Vector3.UP * randf_range(.6, 1.9); var d := Vector3(cos(ang), randf_range(-.28, .28), sin(ang)) * 11.0; Fx.ribbon(o - d, o + d, [Color(.4, .03, 0), Color(1, .35, .1), Color(1, .97, .85)], .16, .42); Fx.ribbon(o - d * .8, o + d * .8, [P()[2], Color.WHITE, Color.WHITE], .035, .6); Sfx.play("swing_h", -7.0, randf_range(1.0, 1.4)); h.cam.shake(.10))
+			var ang := randf() * TAU; var o := c + h.fwd() * 3.0 + Vector3.UP * randf_range(.6, 1.9); var d := Vector3(cos(ang), randf_range(-.28, .28), sin(ang)) * 9.0; Fx.ribbon(o - d, o + d, [Color(.4, .03, 0), Color(1, .35, .1), Color(1, .97, .85)], .22, .46); Fx.ribbon(o - d * .8, o + d * .8, [P()[2], Color.WHITE, Color.WHITE], .05, .7); Fx.ps("sparks", P(), o, 1.3); Sfx.play("swing_h", -7.0, randf_range(1.0, 1.4)); h.cam.shake(.10))
 		h.after(2.05, func(): h.vis.visible = true; h.vis.play("kneel", 0.0); h.vis.face("kapali"); Sfx.play("sheath"); h.cam.set_cine(h.mid() + h.bas() * Vector3(1.1, .1, 1.9), h.mid() + Vector3.UP * .1, 36.0))
 		h.after(2.5, func():
 			h.cam.end_cine(); Fx.hold.slow = 0.0; Fx.pulse("flash", .9); Fx.pulse("split", 1.0); h.cam.shake(.9); Sfx.play("bell"); Fx.element_burst(c + h.fwd() * 3.0, "isima", 11.0)
@@ -211,11 +213,12 @@ class KYaren extends Kit:
 		var p := h.global_position; h.act("skill", "flip", .10, .46); h.lunge = -h.fwd() * 9.0 + Vector3.UP * 4.5; h.lunge_t = .34; h.float_ = true; h.iframe = .35; h.after(.34, func(): h.float_ = false); h.after(.02, func(): var x := Trap.new(); Game.inst.add_child(x); x.setup(h, m, p); Sfx.at("trap", p)); ammo = MAG; rl = 0.0
 	func ult() -> void: ult_open("yell", 3.2, _storm, .9, "gul")
 	func _storm() -> void:
-		h.vis.visible = false; Fx.hold.lines = .5; var c := h.global_position; var pts := []; h.cam.set_cine(c + h.bas() * Vector3(0, 8.5, -9.5), c + h.fwd() * 4.0, 58.0, true); var last := [h.mid()]
+		h.vis.visible = false; Fx.hold.lines = .5; var c := h.global_position; var pts := []; h.cam.set_cine(c + h.bas() * Vector3(2.4, 2.3, -4.4), c + h.bas() * Vector3(-.2, 1.0, 4.0), 58.0, false, h.bas() * Vector3(-.7, .25, .3)); Fx.hold.slow = .55; var last := [h.mid()]
 		for i in 13: h.after(.98 + i * .13, func():
-			var L := Enemy.all.filter(func(e): return e.alive() and e.global_position.distance_to(c) < 17.0); var q: Vector3 = (L[i % L.size()] as Enemy).mid() if L.size() else c + h.fwd() * 5.0 + Vector3(randf_range(-6, 6), 1, randf_range(-6, 6)); var off := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 2.4; Fx.bolt(last[0], q + off, P(), .45, .26); Fx.ribbon(last[0], q + off, P(), .16, .30); last[0] = q + off; Sfx.play("shot2", -8.0, 1.0 + i * .04); h.cam.shake(.12); h.area(q, 2.8, .72, 12.0, "ult", "akim", i % 4 == 3))
+			var L := Enemy.all.filter(func(e): return e.alive() and e.global_position.distance_to(c) < 17.0); var q: Vector3 = (L[i % L.size()] as Enemy).mid() if L.size() else c + h.fwd() * 5.0 + Vector3(randf_range(-6, 6), 1, randf_range(-6, 6)); var off := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 2.4; Fx.bolt(last[0], q + off, P(), .62, .34); Fx.ribbon(last[0], q + off, P(), .20, .42); Fx.ps("sparks", P(), q, 1.4); if i % 3 == 0: Fx.bolt(q + Vector3(randf_range(-2, 2), 16, randf_range(-1, 3)), Vector3(q.x, c.y, q.z), P(), .9, .3)
+			last[0] = q + off; Sfx.play("shot2", -8.0, 1.0 + i * .04); h.cam.shake(.12); h.area(q, 2.8, .72, 12.0, "ult", "akim", i % 4 == 3))
 		h.after(2.75, func():
-			Fx.hold.lines = 0.0; h.vis.visible = true; h.cam.end_cine(); h.vis.play("land", 0.0); var q := c + h.fwd() * 4.0; for i in 6: var a := i * TAU / 6.0; Fx.bolt(q + Vector3(cos(a) * 2, 15, sin(a) * 2), q + Vector3(cos(a), 0, sin(a)) * 5.0, P(), .8, .4, i * .03)
+			Fx.hold.lines = 0.0; Fx.hold.slow = 0.0; h.vis.visible = true; h.cam.end_cine(); h.vis.play("land", 0.0); var q := c + h.fwd() * 4.0; for i in 6: var a := i * TAU / 6.0; Fx.bolt(q + Vector3(cos(a) * 2, 15, sin(a) * 2), q + Vector3(cos(a), 0, sin(a)) * 5.0, P(), .8, .4, i * .03)
 			Fx.element_burst(q, "akim", 9.0); h.area(q + Vector3.UP, 9.5, 3.8, 90.0, "ult", "akim"); Sfx.play("react"); Fx.pulse("flash", .7); ammo = MAG; hot = MAG; rl = 0.0)
 	func gauge() -> Dictionary: return {"v": ammo / float(MAG), "seg": MAG, "c": Color(.6, .9, 1.0) if hot <= 0 else Color(1, .95, .5), "txt": "", "reload": 1.0 - rl / RT if rl > 0.0 else -1.0}
 

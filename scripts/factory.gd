@@ -209,7 +209,7 @@ func _sim(dt: float) -> void:
 func _turret(m: Dictionary, dt: float) -> void:
 	m.t -= dt; if m.pw < .2: return
 	var c := center(m) + Vector3.UP * 1.9; var b: Enemy = null; var bd := 30.0
-	for e in get_tree().get_nodes_in_group("enemy"): if e.alive(): var d: float = e.global_position.distance_to(c); if d < bd: bd = d; b = e
+	for e in Enemy.all: if is_instance_valid(e) and e.alive(): var d: float = e.global_position.distance_to(c); if d < bd: bd = d; b = e
 	m.tg = b; if b == null or m.t > 0.0: return
 	var am: int = m.i.get("muhimmat", 0); m.t = .28 if am > 0 else .7; m.f += 1.0; if am > 0 and m.f > 5: m.f = 0; m.i.muhimmat = am - 1
 	var dir := (b.mid() - c).normalized(); Bolt.fire(c + dir * 1.8, dir, 60.0, (34.0 + 14.0 * G.s.lv) * (1.0 if am > 0 else .5), Color(1, .7, .25), m.n, true); Sfx.at("shot", c, -6.0)
@@ -253,7 +253,10 @@ func _build(dt: float) -> void:
 	var mv := Inp.raw_move(); pan += Vector3(mv.x, 0, mv.y) * dt * zoom * .9; pan.y = lerpf(pan.y, gy(pan.x, pan.z), .1); var cam := Game.inst.cam; cam.set_cine(pan + Vector3(0, zoom, zoom * .62), pan, 50.0, false); if gplane: gplane.position = Vector3(snappedf(pan.x, 2.0), pan.y + .07, snappedf(pan.z, 2.0))
 	var o := cam.project_ray_origin(ptr); var d := cam.project_ray_normal(ptr); if absf(d.y) < .01: return
 	var p := o + d * ((pan.y - o.y) / d.y); p.y = gy(p.x, p.z); p = o + d * ((p.y - o.y) / d.y); var s := size(kind, rot); cur = w2c(p - Vector3(s.x - 1, 0, s.y - 1)) if not del else w2c(p)
-	if gk != kind and Fx.ok(): if ghost: ghost.queue_free(); ghost = Node3D.new(); add_child(ghost); gk = kind; ghost.add_child(part(kind)); for q in PARTS.get(kind, []): var u := part(kind + "_" + q); ghost.add_child(u); u.position = OFF.get(kind + "_" + q, Vector3.ZERO)
+	if gk != kind and Fx.ok():
+		if ghost: ghost.queue_free()
+		ghost = Node3D.new(); add_child(ghost); gk = kind; ghost.add_child(part(kind))
+		for q in PARTS.get(kind, []): var u := part(kind + "_" + q); ghost.add_child(u); u.position = OFF.get(kind + "_" + q, Vector3.ZERO)
 	if ghost:
 		ghost.visible = not del; var x := (cur.x + s.x * .5) * 2.0; var z := (cur.y + s.y * .5) * 2.0; ghost.position = Vector3(x, gy(x, z) + .03, z); ghost.rotation.y = rot * PI * .5; var e := can(kind, cur, rot); ok = e == ""; Game.inst.ui.build_hint(e)
 		for mi in ghost.find_children("*", "MeshInstance3D", true, false): mi.material_override = _gmat(ok)

@@ -83,7 +83,11 @@ func _cmd(c: String) -> void:
 		"black": await g.ui.blackout(true, .3 if not skip else 0.0)
 		"unblack": g.ui.blackout(false, .9)
 		"music": if g.story: g.story.music = a[1] if a.size() > 1 else "none"
-		"cam": _cut(w(float(a[1]), float(a[2]), float(a[3])), w(float(a[4]), float(a[5]), float(a[6])), float(a[7]) if a.size() > 7 else 42.0); if first.is_empty(): first = a
+		"cam":
+			var cf := float(a[7]) if a.size() > 7 else 42.0; _cut(w(float(a[1]), float(a[2]), float(a[3])), w(float(a[4]), float(a[5]), float(a[6])), cf)
+			if first.is_empty(): first = a
+			if sid.begins_with("y_"):
+				for n in act: if n != "lal": _frame(n, cf); break
 		"close": _close(a[1])
 		"over": _over(a[1], a[2])
 		"wide": _wide()
@@ -114,8 +118,16 @@ func _cut(p: Vector3, l: Vector3, f: float) -> void:
 	trk = ""
 	var q := _clear(l, p) if p.distance_to(l) < 14.0 else p; _k += 1; var sd := (l - q).cross(Vector3.UP).normalized(); g.cam.set_cine(q, l, f, false, sd * (.045 if _k % 2 else -.045) + (l - q).normalized() * .03); foc = l; _light(q, l)
 	var d := q.distance_to(l); attrs.dof_blur_far_enabled = d < 7.0; attrs.dof_blur_far_distance = d + 1.4; attrs.dof_blur_far_transition = 5.0; attrs.dof_blur_amount = .07 if f > 34.0 else .11; attrs.dof_blur_near_enabled = false
-func _clear(from: Vector3, to: Vector3) -> Vector3: # keep the lens out of walls
-	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3.UP * .1, to, 1)); return to if r.is_empty() else from.lerp(r.position, .88)
+func _clear(from: Vector3, to: Vector3) -> Vector3: # keep the lens out of walls: slide in, or walk around the subject when that would be too close
+	var best := to; var bd := -1.0; var full := from.distance_to(to)
+	for an in [0.0, -.5, .5, -1.0, 1.0, -1.7, 1.7]:
+		var q := from + (to - from).rotated(Vector3.UP, an); var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3.UP * .1, q, 1)); if r.is_empty(): return q if an != 0.0 else to
+		var e := from.lerp(r.position, .88); var d := from.distance_to(e)
+		if an == 0.0 and d > full * .62: return e
+		if d > bd: bd = d; best = e
+	return best
+func _frame(n: String, f: float) -> void: # companion scenes: whoever is speaking sits or kneels, the head stays on the upper third
+	var q := g.cam.ct.origin; var hd := head(n); var d := q.distance_to(hd); var l := hd - Vector3.UP * d * tan(deg_to_rad(f * .5)) * .34; q.y = maxf(q.y - (foc.y - l.y) * .8, org.origin.y + .45); g.cam.set_cine(q, l, f, false, g.cam.drift); foc = l; _light(q, l); _follow(n)
 func _light(p: Vector3, l: Vector3) -> void:
 	var d := (l - p).normalized(); var s := d.cross(Vector3.UP).normalized(); var near := p.distance_to(l) < 9.0; key.position = l - d * 2.6 + s * 2.4 + Vector3.UP * 1.7; key.look_at(l); key.light_energy = 2.0 if near else 1.0; key.spot_range = 9.0 if near else 20.0; rimr.position = l + d * 1.7 - s * 1.5 + Vector3.UP * 1.1; rimr.light_energy = 1.7 if near else .6
 func _wide() -> void:

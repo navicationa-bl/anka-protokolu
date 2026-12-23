@@ -93,21 +93,28 @@ func enemy_by_id(i: int) -> Enemy: var e = enemies.get(i); return e if e != null
 func make_enemy(ty: String, lv: int, id: int, p: Vector3, y := 0.0) -> Enemy:
 	var e := Enemy.new(); e.setup(ty, lv, id, p, y); add_child(e); enemies[id] = e; e.reset_physics_interpolation(); if hero and hero.global_position.distance_to(p) < 50.0: Fx.element_burst(p, e.el, 3.0)
 	return e
-func spawn(ty: String, lv: int, p: Vector3, tag: String, y := 0.0) -> Enemy: _nid += 1; var e := make_enemy(ty, lv, _nid, p, y); e.camp = tag; e.tagn = tag.hash() % 60000; return e
+func spawn(ty: String, lv: int, p: Vector3, tag: String, y := 0.0) -> Enemy: _nid += 1; var e := make_enemy(ty, lv, _nid, p, y); e.camp = tag; e.tagn = tag.hash() % 60000; e.raid = raid.size() > 0 and raid.tag == tag; return e
 func spawn_wave(types: Array, p: Vector3, lv: int, tag: String) -> void:
 	for i in types.size():
-		var a := TAU * i / types.size() + .4; var q := p + Vector3(cos(a), 0, sin(a)) * (0.0 if types.size() == 1 else 2.6 + types.size() * .45); q.y = world.floor_at(q, p.y) + .1; spawn(types[i], lv, q, tag, randf() * TAU)
+		var a := TAU * i / types.size() + .4; var q := p + Vector3(cos(a), 0, sin(a)) * (0.0 if types.size() == 1 else 2.6 + types.size() * .45); q.y = world.floor_at(q, p.y) + .1; if i == 0: spawn(types[i], lv, q, tag, randf() * TAU)
+		else: pend.append([types[i], lv, q, tag]) # one per frame, so a wave never stalls the game
+var pend := []
+func _pend_tick() -> void: if pend.size(): var a: Array = pend.pop_front(); spawn(a[0], a[1], a[2], a[3], randf() * TAU)
 func clear_puppet_enemies() -> void: for k in enemies.keys(): var e := enemy_by_id(k); if e and e.puppet: e.queue_free(); enemies.erase(k)
 func clear_tag(tag: String) -> void: # "*" sends every enemy near the players home
 	if not Net.is_host(): return
+	pend = pend.filter(func(a): return a[3] != tag and tag != "*")
 	for k in enemies.keys():
 		var e := enemy_by_id(k); if e and (e.camp == tag or tag == "*"): enemies.erase(k); e.queue_free()
 	if tag == "*": for c in camps: camps[c].on = false
-func clear_view(p: Vector3, r: float) -> void: for k in enemies.keys(): var e := enemy_by_id(k); if e and e.global_position.distance_to(p) < r and Net.count() == 1: enemies.erase(k); e.queue_free()
+func clear_view(p: Vector3, r: float) -> void:
+	if Net.count() == 1: pend = pend.filter(func(a): return (a[2] as Vector3).distance_to(p) >= r)
+	for k in enemies.keys(): var e := enemy_by_id(k); if e and e.global_position.distance_to(p) < r and Net.count() == 1: enemies.erase(k); e.queue_free()
 func free_at(p: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new(); q.shape = CapsuleShape3D.new(); q.shape.radius = .4; q.shape.height = 1.6; q.transform.origin = p + Vector3.UP * 1.1; q.collision_mask = 1; return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 func count_tag(tag: String) -> int:
 	var n := 0; var h := tag.hash() % 60000; for e in Enemy.all: if e.tagn == h and e.alive(): n += 1
+	for a in pend: if a[3] == tag: n += 1
 	return n
 func _targets_near(p: Vector3, r: float) -> bool:
 	for h in get_tree().get_nodes_in_group("target"): if not h is Core and h.global_position.distance_to(p) < r: return true
@@ -198,7 +205,7 @@ func apply_scale() -> void:
 func _process(dt: float) -> void:
 	Enemy.slow_tick(dt / maxf(Engine.time_scale, .01))
 	if not ready_: return
-	_pace(dt); _tc -= dt
+	_pend_tick(); _pace(dt); _tc -= dt
 	if _tc < 0.0: _tc = 1.0; _encounters()
 	_raid(dt)
 	if hero == null: return
